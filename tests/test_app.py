@@ -65,7 +65,7 @@ class AppWalkthroughTest(unittest.TestCase):
         return tuple(self.scalar(f"SELECT COUNT(*) FROM {t}") for t in ("Checkin", "Morning_Checkin", "Alert"))
 
     def open(self, page=None):
-        at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=30)
+        at = AppTest.from_file(str(ROOT / "Today.py"), default_timeout=30)
         at.run()
         if page:
             at.switch_page(page).run()
@@ -111,7 +111,7 @@ class AppWalkthroughTest(unittest.TestCase):
         self.assertEqual(self.counts(), before)
 
         # 3. Today now shows three logged nights, 6h 45m below target, and exactly one alert.
-        self.go(at, "app.py")
+        self.go(at, "Today.py")
         m = metrics(at)
         self.assertEqual((m["Observed shortfall"], m["Logged nights"]), ("6h 45m below target", "3 of 7"))
         self.assertIn(f"[Find@Northeastern]({NEU_URL})", texts(at, "warning")[0])
@@ -132,7 +132,7 @@ class AppWalkthroughTest(unittest.TestCase):
         self.assertIn("Wed 2026-10-21 8:00 AM", list(at.dataframe[-1].value["Starts"]))
 
         # 6. Recalculate: wake 7:00 AM Wednesday, bedtime 11:00 PM Tuesday; history keeps both.
-        self.go(at, "app.py")
+        self.go(at, "Today.py")
         m = metrics(at)
         self.assertEqual((m["Next commitment"], m["Wake time"], m["Suggested bedtime"]), ("8:00 AM", "7:00 AM", "11:00 PM"))
         self.assertIn("Wed 2026-10-21 · DEMO 1000 Exam", texts(at, "caption"))
