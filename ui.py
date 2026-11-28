@@ -1,10 +1,11 @@
-"""Shared bits for the Streamlit pages: sidebar (student + demo date), read helper, formatting, friendly DB errors."""
+"""Shared bits for the Streamlit pages: sidebar (student + day), profile checks, read helper, formatting,
+friendly DB errors."""
 from datetime import date, datetime, time, timedelta
 
 import streamlit as st
 
-DEMO_DATE = date(2026, 10, 20)
 DEMO_STUDENT = "Demo Student"
+GET_STARTED = "pages/1_Get_started.py"
 
 
 def rows(conn, sql, params=()):
@@ -15,24 +16,77 @@ def rows(conn, sql, params=()):
     return out
 
 
+def profiles(conn):
+    """{student_id: pseudonym} a visitor can pick: real (pilot) profiles plus the seeded demo student.
+    The other simulated students exist only as the Insights cohort."""
+    return {r["student_id"]: r["pseudonym"] for r in rows(
+        conn, "SELECT student_id, pseudonym FROM Student WHERE data_source = 'pilot' OR pseudonym = %s"
+              " ORDER BY pseudonym", (DEMO_STUDENT,))}
+
+
+def leave(conn, page=None):
+    """Close the page's connection, then st.switch_page(page), or st.rerun() with no page. Both stop the script
+    before its own close, and an open connection's read snapshot holds metadata locks that block DROP DATABASE
+    (reset_demo.py, the tests)."""
+    conn.close()
+    if page:
+        st.switch_page(page)
+    st.rerun()
+
+
 def sidebar(conn):
-    """Student selector + demo date, shared by every page through session state. Returns (student_id, demo_date)."""
-    students = {r["student_id"]: r["pseudonym"]
-                for r in rows(conn, "SELECT student_id, pseudonym FROM Student ORDER BY pseudonym")}
-    if not students:
-        st.error("No students in the database. Run `python scripts/reset_demo.py`.")
-        st.stop()
+    """Student selector + the day being viewed, shared by every page through session state.
+    Returns (student_id, demo_date). With no student chosen yet, sends the visitor to Get started."""
+    students = profiles(conn)
     ss = st.session_state
-    if ss.get("student_id") not in students:  # first visit, or the student no longer exists
-        ss["student_id"] = next((i for i, name in students.items() if name == DEMO_STUDENT), next(iter(students)))
-    ss.setdefault("demo_date", DEMO_DATE)
+    if ss.get("student_id") not in students:  # first visit, a browser refresh, or the student no longer exists
+        # A refresh starts a new session, so the choice is also kept in the URL (?student=<id>).
+        from_url = next((i for i in students if str(i) == st.query_params.get("student")), None)
+        if from_url is None:
+            leave(conn, GET_STARTED)
+        ss["student_id"] = from_url
+    st.query_params["student"] = str(ss["student_id"])  # re-set every run: switching pages clears query params
+    ss.setdefault("demo_date", date.today())
     # Plain keys hold the choice; widget keys are re-seeded each run because Streamlit drops
     # widget state when the user switches pages.
     ss["_student_id"], ss["_demo_date"] = ss["student_id"], ss["demo_date"]
     st.sidebar.selectbox("Student", list(students), format_func=students.get, key="_student_id",
                          on_change=lambda: ss.update(student_id=ss["_student_id"]))
-    st.sidebar.date_input("Demo date", key="_demo_date", on_change=lambda: ss.update(demo_date=ss["_demo_date"]))
+    st.sidebar.date_input("View another day", key="_demo_date",
+                          on_change=lambda: ss.update(demo_date=ss["_demo_date"]))
     return ss["student_id"], ss["demo_date"]
+
+
+def age_on(dob, day):
+    return day.year - dob.year - ((day.month, day.day) < (dob.month, dob.day))
+
+
+def guideline(conn, age):
+    """The Sleep_Guideline row covering `age`, or None."""
+    found = rows(conn, "SELECT * FROM Sleep_Guideline WHERE %s BETWEEN min_age AND max_age", (age,))
+    return found[0] if found else None
+
+
+def band(g):
+    return f"{fmt_hours(g['min_minutes'])} to {fmt_hours(g['max_minutes'])} hours" if g["max_minutes"] \
+        else f"{fmt_hours(g['min_minutes'])} hours or more"
+
+
+def target_input(target_min=480):
+    """The sleep-target input, entered in hours; returns whole minutes, the unit Student.target_min stores."""
+    return round(st.number_input("Sleep target (hours)", 4.0, 12.0, target_min / 60, step=0.25) * 60)
+
+
+def target_problem(conn, dob, target_min, day):
+    """Why a sleep target is not allowed for someone born on `dob`, judged on `day`, or None if it is fine."""
+    age = age_on(dob, day)
+    g = guideline(conn, age)
+    if g is None:
+        return f"No sleep guideline covers age {age} on {fmt_day(day)}."
+    if target_min < g["min_minutes"] or (g["max_minutes"] and target_min > g["max_minutes"]):
+        return (f"A {fmt_hours(target_min)}-hour target is outside the guideline for age {age}: {band(g)} "
+                f"({g['source_name']}).")
+    return None
 
 
 def evening_time(log_date, t):
@@ -57,11 +111,17 @@ def fmt_min(minutes):
     return f"{int(minutes) // 60}h {int(minutes) % 60}m"
 
 
+def fmt_hours(minutes):
+    return f"{minutes / 60:g}"  # 420 -> "7", 450 -> "7.5"
+
+
 # CHECK constraints a form can trip, in words a student understands.
 _CHECKS = {
     "chk_morning_order": "Wake time must be after bedtime.",
     "chk_morning_in_bed": "Time in bed can't be more than 24 hours.",
     "chk_morning_sleep": "Minutes to fall asleep plus minutes awake can't exceed your time in bed.",
+    "chk_meeting_times": "End time must be after start time.",
+    "chk_meeting_dates": "The last class date can't be before the first.",
 }
 
 
