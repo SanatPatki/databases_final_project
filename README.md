@@ -58,7 +58,7 @@ To reset after a rehearsal, run `.venv/bin/python scripts/reset_demo.py`. It tak
 | `queries/` | Q1–Q6. Each file holds the question, its `SET @param` defaults and one SELECT. |
 | `analytics.py` | Runs the query files for the Insights page and the export |
 | `scripts/` | `build_db.py`, `seed_simulated.py`, `demo_fixture.py`, `reset_demo.py`, `export_queries.py` |
-| `docs/` | Plan, EER diagram, simulation report, query outputs, AI-use log |
+| `docs/` | Plan, EER diagram, sources, simulation report, query outputs, AI-use log |
 
 ## Query outputs for the PDF
 
