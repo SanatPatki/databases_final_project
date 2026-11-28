@@ -17,7 +17,7 @@ student_id, demo_date = ui.sidebar(conn)
 # ---------------------------------------------------------------- morning
 st.subheader("Morning: last night's sleep")
 st.caption("Logged under the wake date. Submitted diaries can't be edited, and mornings must be entered in date order.")
-with st.form("morning"):
+with st.form("morning", enter_to_submit=False):
     c1, c2 = st.columns(2)
     bed = c1.datetime_input("Went to bed", datetime.combine(demo_date - timedelta(days=1), time(23, 0)), step=300)
     wake = c2.datetime_input("Woke up", datetime.combine(demo_date, time(7, 0)), step=300)
@@ -60,7 +60,7 @@ st.subheader("Evening: how today went")
 sections = ui.rows(conn, "SELECT se.section_id, co.code, se.section_code FROM Enrollment e"
                          " JOIN Section se ON se.section_id = e.section_id JOIN Course co ON co.course_id = se.course_id"
                          " WHERE e.student_id = %s ORDER BY co.code", (student_id,))
-with st.form("evening"):
+with st.form("evening", enter_to_submit=False):
     log_date = st.date_input("Evening of", demo_date)
     c1, c2, c3 = st.columns(3)
     stress = c1.slider("Stress", 1, 5, 3)
@@ -84,7 +84,7 @@ with st.form("evening"):
 # ---------------------------------------------------------------- caffeine
 st.subheader("Caffeine")
 beverages = ui.rows(conn, "SELECT beverage_id, name, serving_desc, caffeine_mg_per_serving FROM Beverage ORDER BY name")
-with st.form("beverage"):
+with st.form("beverage", enter_to_submit=False):
     c1, c2 = st.columns(2)
     drink = c1.selectbox("Beverage", beverages,
                          format_func=lambda b: f"{b['name']}, {b['serving_desc']} ({b['caffeine_mg_per_serving']} mg)")

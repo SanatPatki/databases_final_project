@@ -39,7 +39,7 @@ g = guideline(age)
 if g:
     st.caption(f"Age {age} on {ui.fmt_day(demo_date)}: guideline {band(g)} "
                f"([{g['source_name']}]({g['source_url']})).")
-with st.form("profile"):
+with st.form("profile", enter_to_submit=False):
     pseudonym = st.text_input("Pseudonym (never a real name)", student["pseudonym"], max_chars=50)
     dob = st.date_input("Date of birth", student["dob"], min_value=date(1950, 1, 1), max_value=demo_date)
     chronotypes = ["early", "neutral", "night_owl"]
@@ -102,7 +102,7 @@ if others:
 # ---------------------------------------------------------------- add an exam
 if enrolled:
     st.subheader("Add an exam")
-    with st.form("exam"):
+    with st.form("exam", enter_to_submit=False):
         section = st.selectbox("Section", enrolled, format_func=section_name)
         title = st.text_input("Title", "Exam", max_chars=120)
         starts_at = st.datetime_input("Starts", datetime.combine(demo_date + timedelta(days=1), time(8, 0)))
