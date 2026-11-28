@@ -91,6 +91,52 @@ def transaction(conn):
         cur.close()
 
 
+def create_student(conn, pseudonym, dob, chronotype, target_min):
+    """Insert a profile someone created for themselves (data_source 'pilot'); returns student_id.
+    A pseudonym that is already taken raises mysql.connector.IntegrityError."""
+    with transaction(conn) as cur:
+        cur.execute("INSERT INTO Student (pseudonym, dob, chronotype, target_min, data_source)"
+                    " VALUES (%s, %s, %s, %s, 'pilot')", (pseudonym, dob, chronotype, target_min))
+        student_id = cur.lastrowid
+    return student_id
+
+
+def add_class(conn, student_id, code, title, semester, section_code, weekdays, start_time, end_time,
+              first_date, last_date):
+    """Enrol a student in a class in one transaction; returns (section_id, created).
+    Finds the Course by code (title is used only for a new course) and the Section by (course, semester,
+    section_code), creating either if missing. Only a new section (created=True) gets Class_Meeting rows, one per
+    ISO weekday in `weekdays` (1 = Mon ... 7 = Sun). Sections are shared, so a student joining an existing one
+    inherits its meetings and assessments and the meeting arguments are ignored. Any failure rolls back everything,
+    including a course or section created on the way."""
+    # ponytail: two people creating the same new course at once makes the second one fail with a duplicate-key
+    # error (nothing is half-saved); retrying succeeds.
+    with transaction(conn) as cur:
+        cur.execute("SELECT course_id FROM Course WHERE code = %s", (code,))
+        row = cur.fetchone()
+        if row:
+            (course_id,) = row
+        else:
+            cur.execute("INSERT INTO Course (code, title) VALUES (%s, %s)", (code, title))
+            course_id = cur.lastrowid
+        cur.execute("SELECT section_id FROM Section WHERE course_id = %s AND semester = %s AND section_code = %s",
+                    (course_id, semester, section_code))
+        row = cur.fetchone()
+        created = row is None
+        if created:
+            cur.execute("INSERT INTO Section (course_id, semester, section_code) VALUES (%s, %s, %s)",
+                        (course_id, semester, section_code))
+            section_id = cur.lastrowid
+            for weekday in weekdays:
+                cur.execute("INSERT INTO Class_Meeting (section_id, weekday, start_time, end_time, first_date, last_date)"
+                            " VALUES (%s, %s, %s, %s, %s, %s)",
+                            (section_id, weekday, start_time, end_time, first_date, last_date))
+        else:
+            (section_id,) = row
+        cur.execute("INSERT INTO Enrollment (student_id, section_id) VALUES (%s, %s)", (student_id, section_id))
+    return section_id, created
+
+
 def _new_checkin(cur, student_id, log_date, kind):
     # Lock the student row so concurrent submissions for one student run one at a time
     # (keeps the chronological-order check and the streak trigger consistent).
