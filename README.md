@@ -40,7 +40,7 @@ The defaults are student "Demo Student" and demo date Tue 2026-10-20.
    - The saved summary shows **340 min (5h 40m)** and one new alert that links to Find@Northeastern.
    - Clicking save again shows "already saved" and changes nothing.
 3. **Today:** shows **6h 45m below target** and **3 of 7** nights logged. Refresh; the diary and alert are still there.
-4. **Schedule & profile:** add an exam in DEMO 1000 on 2026-10-21 at 08:00.
+4. **Schedule and profile:** add an exam in DEMO 1000 on 2026-10-21 at 08:00.
 5. **Today:**
    - Wake 7:00 AM, bedtime **11:00 PM Tue**.
    - Click *Calculate & save bedtime*. The history keeps both calculations if you also saved before adding the exam.
@@ -52,7 +52,7 @@ To reset after a rehearsal, run `.venv/bin/python scripts/reset_demo.py`. It tak
 
 | Path | Contents |
 |---|---|
-| `Today.py`, `pages/` | Streamlit pages: Today, Schedule & profile, Daily log, Insights |
+| `Today.py`, `pages/` | Streamlit pages: Today, Schedule and profile, Daily log, Insights |
 | `db.py` | Connection, the transactional write path, and the SQL file applier |
 | `db/` | Numbered SQL: tables, views, bedtime function, triggers, reference rows. Each file opens in Workbench as-is. |
 | `queries/` | Q1–Q6. Each file holds the question, its `SET @param` defaults and one SELECT. |

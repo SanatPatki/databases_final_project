@@ -61,7 +61,7 @@ history = ui.rows(conn,
 st.markdown("**Recommendation history**")
 if history:
     st.dataframe(pd.DataFrame([{
-        "Calculated": f"{r['calculated_at']:%Y-%m-%d %H:%M}",
+        "Calculated": ui.fmt_dt(r["calculated_at"]),
         "Night of": ui.fmt_day(r["target_night"]),
         "Commitment": ui.fmt_dt(r["commitment_at"]) if r["commitment_at"] else "Free morning",
         "Wake": ui.fmt_dt(r["wake_at"]),

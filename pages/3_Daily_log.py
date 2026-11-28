@@ -63,13 +63,14 @@ sections = ui.rows(conn, "SELECT se.section_id, co.code, se.section_code FROM En
 with st.form("evening", enter_to_submit=False):
     log_date = st.date_input("Evening of", demo_date)
     c1, c2, c3 = st.columns(3)
-    stress = c1.slider("Stress", 1, 5, 3)
-    mood = c2.slider("Mood", 1, 5, 3)
-    worry = c3.slider("Exam worry", 1, 5, 3)
+    stress = c1.slider("Stress (1 = none, 5 = very high)", 1, 5, 3)
+    mood = c2.slider("Mood (1 = very low, 5 = very good)", 1, 5, 3)
+    worry = c3.slider("Exam worry (1 = none, 5 = very high)", 1, 5, 3)
     c1, c2, c3 = st.columns(3)
     exercise = c1.number_input("Exercise minutes", 0, 1440, 0)
     nap = c2.number_input("Nap minutes", 0, 720, 0)
-    meal = c3.time_input("Last meal (optional)", value=None, step=300)
+    meal = c3.time_input("Last meal (optional)", value=None, step=300,
+                         help="A time before noon counts as after midnight, on the next date.")
     study = {s["section_id"]: st.number_input(f"Study minutes: {s['code']}-{s['section_code']}", 0, 1440, 0)
              for s in sections}
     if st.form_submit_button("Save evening diary"):
