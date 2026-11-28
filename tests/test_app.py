@@ -19,7 +19,7 @@ from streamlit.testing.v1 import AppTest  # noqa: E402
 import db  # noqa: E402
 from scripts import demo_fixture  # noqa: E402
 
-NEU_URL = "https://healthandwellness.sites.northeastern.edu/findnortheastern/"
+NEU_URL = "https://healthandwellness.northeastern.edu/findnortheastern/"
 
 
 def widget(at, kind, label):

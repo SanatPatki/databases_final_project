@@ -26,24 +26,31 @@ import db  # noqa: E402
 SEED = 3200
 
 # ---------------------------------------------------------------- planted effect sizes
-# Placeholder magnitudes, picked so each pattern is clearly visible in 100 students x 12 weeks.
-# Re-tune against the proposal's cited research (Okano et al. 2019; von der Embse et al. 2018) before the freeze.
-# Minutes are whole minutes; ratings are on the 1-5 scale before rounding.
+# Sources and the realized values each constant produces are in docs/sources.md ("Generator tuning").
+# Okano = Okano et al. 2019 (88 MIT students, Fitbit sleep vs. chemistry grades). Where no cited source gives a
+# size, the constant is our planning assumption. Minutes are whole minutes; ratings are 1-5 before rounding.
 
 # Q1: score % moves with sleep relative to the student's target (per hour of mean nightly deficit).
-SCORE_PCT_PER_WEEK_DEFICIT_HOUR = 10.0   # mean sleep over the 7 wake dates ending on the exam date
-SCORE_PCT_PER_NIGHT_DEFICIT_HOUR = 1.0   # exam-morning night alone (much weaker)
-SCORE_NOISE_SD = 4.0                     # per-result noise, % points
-WEEK_SLEEP_SHIFT_SD_MIN = 45             # week-to-week time-in-bed swings per student (gives Q1 within-student contrast)
+# Okano: semester mean sleep vs overall score r = 0.38; week before a quiz r = 0.3-0.4 (3 of 8 quizzes); night
+# before an exam: no relation (all rs < 0.20, n.s.). 7.0 is our reading of r = 0.38 as a slope
+# (0.38 x ~13-pt score SD / 41-min SD of student means). Applying it to week-to-week changes within a student
+# is our planning assumption. Realized: exam-level r = 0.37 (7-night mean), 0.24 (exam morning).
+SCORE_PCT_PER_WEEK_DEFICIT_HOUR = 7.0    # mean sleep over the 7 wake dates ending on the exam date
+SCORE_PCT_PER_NIGHT_DEFICIT_HOUR = 0.0   # exam-morning night alone: Okano found no relation
+SCORE_NOISE_SD = 10.0                    # per-result noise, % points; planning assumption, set so the r above lands near Okano's
+WEEK_SLEEP_SHIFT_SD_MIN = 45             # week-to-week time-in-bed swings; gives a 37-min SD of student means (Okano: 41 min)
 
-# Q2: night owls go to bed late and only partly advance bedtime before a pre-9 AM class.
+# Q2: night owls go to bed late and only partly advance bedtime before a pre-9 AM class. Planning assumption.
 OWL_EARLY_CLASS_BED_ADVANCE_MIN = 30
 
 # Q3: caffeine after 2 PM on the waking day (incl. after-midnight drinks before bed) lengthens latency.
+# CDC "About Sleep" advises avoiding caffeine in the afternoon or evening (direction only); the 2 PM cutoff and
+# 12 min per 100 mg are planning assumptions.
 LATE_CAFFEINE_LATENCY_MIN_PER_100MG = 12.0
 LATE_CAFFEINE_FROM_HOUR = 14
 
-# Q4 (and Q6): weeks with >= 2 assessments.
+# Q4 (and Q6): weeks with >= 2 assessments. von der Embse et al. 2018 links high-stakes tests to higher test
+# anxiety (direction only; their pooled effects are "small to moderate"). All sizes here are planning assumptions.
 HEAVY_WEEK_BED_DELAY_MIN = 30            # later bedtime all week
 HEAVY_WEEK_IN_BED_CUT_MIN = 40           # earlier alarm all week
 HEAVY_WEEK_STRESS = 0.9
@@ -52,13 +59,16 @@ CRAMMER_PRE_EXAM_BED_DELAY_MIN = 90      # crammers, on the 3 nights ending on a
 PRE_EXAM_BED_DELAY_MIN = 15              # everyone else, same nights
 
 # Q5: quality lost per hour of that week's bedtime standard deviation.
-QUALITY_PER_BED_SD_HOUR = 1.0
+# Okano: SD of daily sleep duration vs sleep quality r = -0.51 in males, n.s. in females. 0.4 is a planning
+# assumption tuned to that: realized r(duration SD, quality) = -0.53 per student, Q5 student-week r = -0.39.
+QUALITY_PER_BED_SD_HOUR = 0.4
 
-# Q6: a short night raises that evening's stress and worry.
+# Q6: a short night raises that evening's stress and worry. Planning assumption; no cited source gives a size.
 STRESS_PER_SHORT_HOUR = 0.45             # per hour below target on the same wake date
 WORRY_PER_SHORT_HOUR = 0.25
 
-# Missing data: per check-in skip probability, then a separate dropout cutoff.
+# Missing data: per check-in skip probability, then a separate dropout cutoff. Planning assumptions; the
+# 10-20% target comes from the proposal.
 MISS_BASE = 0.07
 MISS_AFTER_SHORT = 0.15                  # the morning/evening of a wake date with < 6 h sleep
 MISS_NEAR_EXAM = 0.06                    # within a day of an assessment

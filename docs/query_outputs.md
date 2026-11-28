@@ -1,6 +1,6 @@
 # Group 29 · Rested · Q1-Q6 queries and output
 
-Database `rested`, generated 2026-11-28 00:10 by `scripts/export_queries.py` with each file's default parameters. The Insights page runs the identical SELECT.
+Database `rested`, generated 2026-11-28 15:45 by `scripts/export_queries.py` with each file's default parameters. The Insights page runs the identical SELECT.
 
 ## Q1 · Pre-exam sleep and exam scores
 
@@ -81,10 +81,10 @@ ORDER BY m.ord;
 
 | measure | n_students | n_exams | mean_sleep_h | n_short | dev_short_pp | dev_other_pp | slope_pp_per_hour |
 |---|---|---|---|---|---|---|---|
-| 7-night mean | 100 | 936 | 7.5 | 28 | -4.4 | 0.1 | 3.35 |
-| Exam morning | 100 | 936 | 6.65 | 259 | -1.3 | 0.5 | 1.14 |
+| 7-night mean | 100 | 936 | 7.5 | 28 | -2.3 | 0.1 | 2.19 |
+| Exam morning | 100 | 936 | 6.65 | 259 | 0 | 0 | 0.42 |
 
-*On 936 exams from 100 students, each extra hour of 7-night mean sleep went with +3.4 points versus the student's own average, compared with +1.1 points per hour of exam-morning sleep.*
+*On 936 exams from 100 students, each extra hour of 7-night mean sleep went with +2.2 points versus the student's own average, compared with +0.4 points per hour of exam-morning sleep.*
 
 ## Q2 · Who fell below target?
 
@@ -354,12 +354,12 @@ ORDER BY q.quartile;
 
 | spread_quartile | n_students | n_student_weeks | sd_range_min | mean_bedtime_sd_min | mean_quality |
 |---|---|---|---|---|---|
-| 1 (most regular) | 74 | 289 | 3-25 | 18.2 | 3.71 |
-| 2 | 96 | 289 | 25-38 | 31.4 | 3.43 |
-| 3 | 94 | 289 | 38-57 | 46.3 | 3.08 |
-| 4 (least regular) | 69 | 289 | 57-140 | 78.6 | 2.59 |
+| 1 (most regular) | 74 | 289 | 3-25 | 18.2 | 3.89 |
+| 2 | 96 | 289 | 25-38 | 31.4 | 3.74 |
+| 3 | 94 | 289 | 38-57 | 46.3 | 3.54 |
+| 4 (least regular) | 69 | 289 | 57-140 | 78.6 | 3.35 |
 
-*The most regular student-weeks (bedtime SD about 18 min) averaged sleep quality 3.71/5, versus 2.59/5 for the least regular (about 79 min).*
+*The most regular student-weeks (bedtime SD about 18 min) averaged sleep quality 3.89/5, versus 3.35/5 for the least regular (about 79 min).*
 
 ## Q6 · Repeated short sleep and stress
 
