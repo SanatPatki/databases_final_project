@@ -67,3 +67,5 @@ erDiagram
 `Sleep_Guideline` stands alone. The app looks a row up by the student's age on the demo date, and nothing references it by key.
 
 Derived values live in views, not columns: `v_nightly_sleep` (sleep minutes, shortfall, age) and `v_commitment` (dated class meetings unioned with assessments).
+
+Rendered from this diagram: [eer.png](eer.png) (slides) and [eer.svg](eer.svg). All 18 foreign keys in `rested` match the 18 relationships above.

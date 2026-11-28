@@ -298,6 +298,18 @@ class QueryTest(unittest.TestCase):
                              "No eligible observations for simulated data yet.")
             self.assertGreater(analytics.run(self.conn, qid, data_source="pilot", **window)[n_col].fillna(0).sum(), 0, qid)
 
+    def test_question_and_parameter_help_parsed_from_sql(self):
+        q2 = analytics.QUERIES["q2"]
+        self.assertTrue(q2["question"].startswith("In the Monday-Sunday week starting @week_start, which students'"))
+        self.assertTrue(q2["question"].endswith("than among all other students?"))  # continuation lines joined
+        self.assertNotIn("--", q2["question"])
+        self.assertNotIn("Eligible student", q2["question"])                   # stops at the next comment block
+        self.assertEqual(analytics.QUERIES["q3"]["param_help"]["late_after"],
+                         "caffeine after this time on the waking day is late")
+        for qid, spec in analytics.QUERIES.items():
+            self.assertTrue(spec["question"], qid)
+            self.assertEqual(set(spec["param_help"]), set(spec["params"]), qid)  # every parameter has help text
+
     def test_interpretations(self):
         self.load(self.q3_fixture)
         df = analytics.run(self.conn, "q3")

@@ -68,6 +68,10 @@ def _load(spec):
     if len(selects) != 1 or "data_source" not in spec["params"]:
         raise ValueError(f"{spec['file']}: expected SET @data_source and exactly one SELECT")
     spec["select"] = selects[0]
+    # Shown on the Insights page: the file's "-- Question:" comment and each SET line's trailing comment.
+    question = re.search(r"^-- Question: (.*(?:\n--   .*)*)", spec["sql"], re.MULTILINE)
+    spec["question"] = re.sub(r"\n--\s+", " ", question[1]) if question else ""
+    spec["param_help"] = dict(re.findall(r"^SET\s+@(\w+)\s*=.*?;\s*--\s*(.+)$", spec["sql"], re.MULTILINE))
 
 
 for _spec in QUERIES.values():

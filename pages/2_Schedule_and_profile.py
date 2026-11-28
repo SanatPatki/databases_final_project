@@ -1,4 +1,4 @@
-"""Rested | Schedule & profile: profile with guideline check, section enrollments, meetings, assessments, add an exam."""
+"""Rested | Schedule and profile: profile with guideline check, section enrollments, meetings, assessments, add an exam."""
 from datetime import date, datetime, time, timedelta
 
 import mysql.connector
@@ -8,8 +8,8 @@ import streamlit as st
 import db
 import ui
 
-st.set_page_config(page_title="Rested | Schedule & profile")
-st.title("Schedule & profile")
+st.set_page_config(page_title="Rested | Schedule and profile")
+st.title("Schedule and profile")
 
 conn = db.connect()
 student_id, demo_date = ui.sidebar(conn)
@@ -32,14 +32,19 @@ def band(g):
         else f"{ui.fmt_min(g['min_minutes'])} or more"
 
 
+def band_minutes(g):
+    """The same band in the sleep-target input's unit."""
+    return f"{g['min_minutes']}-{g['max_minutes']} minutes" if g["max_minutes"] else f"{g['min_minutes']}+ minutes"
+
+
 # ---------------------------------------------------------------- profile
 st.subheader("Profile")
 age = age_on(student["dob"], demo_date)
 g = guideline(age)
 if g:
-    st.caption(f"Age {age} on {ui.fmt_day(demo_date)}: guideline {band(g)} "
+    st.caption(f"Age {age} on {ui.fmt_day(demo_date)}: guideline {band(g)}, so a target of {band_minutes(g)} "
                f"([{g['source_name']}]({g['source_url']})).")
-with st.form("profile"):
+with st.form("profile", enter_to_submit=False):
     pseudonym = st.text_input("Pseudonym (never a real name)", student["pseudonym"], max_chars=50)
     dob = st.date_input("Date of birth", student["dob"], min_value=date(1950, 1, 1), max_value=demo_date)
     chronotypes = ["early", "neutral", "night_owl"]
@@ -102,7 +107,7 @@ if others:
 # ---------------------------------------------------------------- add an exam
 if enrolled:
     st.subheader("Add an exam")
-    with st.form("exam"):
+    with st.form("exam", enter_to_submit=False):
         section = st.selectbox("Section", enrolled, format_func=section_name)
         title = st.text_input("Title", "Exam", max_chars=120)
         starts_at = st.datetime_input("Starts", datetime.combine(demo_date + timedelta(days=1), time(8, 0)))
@@ -130,7 +135,7 @@ if meetings:
         "Section": f"{m['code']}-{m['section_code']}", "Day": DAYS[m["weekday"]],
         # TIME columns arrive as timedelta
         "Starts": ui.fmt_time(datetime.min + m["start_time"]), "Ends": ui.fmt_time(datetime.min + m["end_time"]),
-        "From": f"{m['first_date']}", "Until": f"{m['last_date']}",
+        "From": ui.fmt_day(m["first_date"]), "Until": ui.fmt_day(m["last_date"]),
     } for m in meetings]), hide_index=True)
 else:
     st.caption("No weekly meetings.")
