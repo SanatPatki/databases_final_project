@@ -65,7 +65,7 @@ class AppWalkthroughTest(unittest.TestCase):
         return tuple(self.scalar(f"SELECT COUNT(*) FROM {t}") for t in ("Checkin", "Morning_Checkin", "Alert"))
 
     def open(self, page=None):
-        at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=30)
+        at = AppTest.from_file(str(ROOT / "Today.py"), default_timeout=30)
         at.run()
         if page:
             at.switch_page(page).run()
@@ -111,7 +111,7 @@ class AppWalkthroughTest(unittest.TestCase):
         self.assertEqual(self.counts(), before)
 
         # 3. Today now shows three logged nights, 6h 45m below target, and exactly one alert.
-        self.go(at, "app.py")
+        self.go(at, "Today.py")
         m = metrics(at)
         self.assertEqual((m["Observed shortfall"], m["Logged nights"]), ("6h 45m below target", "3 of 7"))
         self.assertIn(f"[Find@Northeastern]({NEU_URL})", texts(at, "warning")[0])
@@ -132,7 +132,7 @@ class AppWalkthroughTest(unittest.TestCase):
         self.assertIn("Wed 2026-10-21 8:00 AM", list(at.dataframe[-1].value["Starts"]))
 
         # 6. Recalculate: wake 7:00 AM Wednesday, bedtime 11:00 PM Tuesday; history keeps both.
-        self.go(at, "app.py")
+        self.go(at, "Today.py")
         m = metrics(at)
         self.assertEqual((m["Next commitment"], m["Wake time"], m["Suggested bedtime"]), ("8:00 AM", "7:00 AM", "11:00 PM"))
         self.assertIn("Wed 2026-10-21 · DEMO 1000 Exam", texts(at, "caption"))
@@ -179,6 +179,16 @@ class AppWalkthroughTest(unittest.TestCase):
         click(at, "+1 beverage")
         self.assertEqual(self.scalar("SELECT COUNT(*) FROM Caffeine_Log WHERE student_id = %s", (self.student_id,)), 2)
         self.assertIn("2 drinks", texts(at, "caption")[-1])
+
+    def test_evening_last_meal_after_midnight_is_next_date(self):
+        at = self.open("pages/3_Daily_log.py")
+        for evening, meal in ((date(2026, 10, 19), time(0, 30)), (date(2026, 10, 20), time(21, 15))):
+            widget(at, "date_input", "Evening of").set_value(evening)
+            widget(at, "time_input", "Last meal (optional)").set_value(meal)
+            click(at, "Save evening diary")
+        meals = self.scalar("SELECT GROUP_CONCAT(e.last_meal_time ORDER BY c.log_date) FROM Evening_Checkin e"
+                            " JOIN Checkin c ON c.checkin_id = e.checkin_id")
+        self.assertEqual(meals, "2026-10-20 00:30:00,2026-10-20 21:15:00")
 
     def test_profile_target_checked_against_guideline_and_enrollment(self):
         at = self.open("pages/2_Schedule_and_profile.py")

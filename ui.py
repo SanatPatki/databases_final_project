@@ -1,5 +1,5 @@
 """Shared bits for the Streamlit pages: sidebar (student + demo date), read helper, formatting, friendly DB errors."""
-from datetime import date
+from datetime import date, datetime, time, timedelta
 
 import streamlit as st
 
@@ -33,6 +33,12 @@ def sidebar(conn):
                          on_change=lambda: ss.update(student_id=ss["_student_id"]))
     st.sidebar.date_input("Demo date", key="_demo_date", on_change=lambda: ss.update(demo_date=ss["_demo_date"]))
     return ss["student_id"], ss["demo_date"]
+
+
+def evening_time(log_date, t):
+    """Datetime of clock time t reported in the evening diary for log_date. The diary's day runs noon to noon
+    (the same convention Q5 uses for bedtimes), so a time before noon is after midnight, on the next date."""
+    return datetime.combine(log_date + timedelta(days=1) if t < time(12) else log_date, t)
 
 
 def fmt_time(dt):

@@ -25,7 +25,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 ## Run
 
 ```sh
-.venv/bin/streamlit run app.py
+.venv/bin/streamlit run Today.py
 ```
 
 `DB_NAME` in `.env` picks the database (default `rested_demo`). To record pilot check-ins, set it to `rested`.
@@ -52,7 +52,7 @@ To reset after a rehearsal, run `.venv/bin/python scripts/reset_demo.py`. It tak
 
 | Path | Contents |
 |---|---|
-| `app.py`, `pages/` | Streamlit pages: Today, Schedule & profile, Daily log, Insights |
+| `Today.py`, `pages/` | Streamlit pages: Today, Schedule & profile, Daily log, Insights |
 | `db.py` | Connection, the transactional write path, and the SQL file applier |
 | `db/` | Numbered SQL: tables, views, bedtime function, triggers, reference rows. Each file opens in Workbench as-is. |
 | `queries/` | Q1–Q6. Each file holds the question, its `SET @param` defaults and one SELECT. |

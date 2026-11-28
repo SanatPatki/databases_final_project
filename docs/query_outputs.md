@@ -1,6 +1,6 @@
 # Group 29 · Rested · Q1-Q6 queries and output
 
-Database `rested`, generated 2026-11-28 15:45 by `scripts/export_queries.py` with each file's default parameters. The Insights page runs the identical SELECT.
+Database `rested`, generated 2026-11-28 15:46 by `scripts/export_queries.py` with each file's default parameters. The Insights page runs the identical SELECT.
 
 ## Q1 · Pre-exam sleep and exam scores
 
@@ -372,9 +372,13 @@ ORDER BY q.quartile;
 -- Output: one row per listed student; every row (and the single blank row when nobody qualifies) carries
 --   students_in_window = students with any morning diary in the window, and students_listed.
 -- Run in MySQL Workbench as-is: the SET lines are the parameters (the Insights page overrides them).
+-- Default window: Mon 2026-11-09 to Sun 11-15, semester week 10, when second exams fall (19 assessments on the
+--   simulated calendar). Of the 12 Monday-start weeks on the simulated data, it lists the most students (4).
+--   Most weeks list 0-1 because a match needs three short nights and three high-stress evenings in one week.
+--   The earlier default (10-12) listed 1.
 
 SET @data_source = 'simulated';  -- 'simulated' or 'pilot'
-SET @window_start = '2026-10-12'; -- first wake date of the 7-day window
+SET @window_start = '2026-11-09'; -- first wake date of the 7-day window
 SET @short_min = 360;            -- sleep below this many minutes is short
 SET @rating_min = 4;             -- stress or exam worry at or above this rating is high
 SET @min_dates = 3;              -- matched dates needed to be listed
@@ -417,13 +421,16 @@ LEFT JOIN (per_student p JOIN Student s ON s.student_id = p.student_id)
 ORDER BY p.matched_dates DESC, s.pseudonym;
 ```
 
-**Parameters used:** @data_source = simulated, @window_start = 2026-10-12, @short_min = 360, @rating_min = 4, @min_dates = 3 (data source: simulated)  
+**Parameters used:** @data_source = simulated, @window_start = 2026-11-09, @short_min = 360, @rating_min = 4, @min_dates = 3 (data source: simulated)  
 **Units and row labels:** Rows: listed students. Counts are wake dates in the 7-day window; short = under 6 h of sleep; a blank student row means nobody qualified.
 
-**Output** (1 rows):
+**Output** (4 rows):
 
 | student | chronotype | matched_dates | short_nights | short_nights_evening_missing | students_in_window | students_listed |
 |---|---|---|---|---|---|---|
-| sim016 | night_owl | 3 | 4 | 1 | 99 | 1 |
+| sim049 | neutral | 4 | 6 | 2 | 93 | 4 |
+| sim059 | neutral | 4 | 4 | 0 | 93 | 4 |
+| sim026 | neutral | 3 | 3 | 0 | 93 | 4 |
+| sim047 | night_owl | 3 | 3 | 0 | 93 | 4 |
 
-*1 of 99 students who logged sleep in this window had repeated short nights followed by a high-stress or high-worry evening; short nights without an evening diary count as unknown, not as matches.*
+*4 of 93 students who logged sleep in this window had repeated short nights followed by a high-stress or high-worry evening; short nights without an evening diary count as unknown, not as matches.*
