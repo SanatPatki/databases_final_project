@@ -75,7 +75,7 @@ with st.form("evening"):
     if st.form_submit_button("Save evening diary"):
         try:
             db.insert_evening(conn, student_id, log_date, stress, mood, worry, exercise, nap,
-                              datetime.combine(log_date, meal) if meal else None,
+                              ui.evening_time(log_date, meal) if meal else None,
                               [(sid, m) for sid, m in study.items() if m > 0])
             st.success(f"Saved the evening of {ui.fmt_day(log_date)}.")
         except mysql.connector.Error as e:

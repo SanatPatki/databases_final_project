@@ -180,6 +180,16 @@ class AppWalkthroughTest(unittest.TestCase):
         self.assertEqual(self.scalar("SELECT COUNT(*) FROM Caffeine_Log WHERE student_id = %s", (self.student_id,)), 2)
         self.assertIn("2 drinks", texts(at, "caption")[-1])
 
+    def test_evening_last_meal_after_midnight_is_next_date(self):
+        at = self.open("pages/3_Daily_log.py")
+        for evening, meal in ((date(2026, 10, 19), time(0, 30)), (date(2026, 10, 20), time(21, 15))):
+            widget(at, "date_input", "Evening of").set_value(evening)
+            widget(at, "time_input", "Last meal (optional)").set_value(meal)
+            click(at, "Save evening diary")
+        meals = self.scalar("SELECT GROUP_CONCAT(e.last_meal_time ORDER BY c.log_date) FROM Evening_Checkin e"
+                            " JOIN Checkin c ON c.checkin_id = e.checkin_id")
+        self.assertEqual(meals, "2026-10-20 00:30:00,2026-10-20 21:15:00")
+
     def test_profile_target_checked_against_guideline_and_enrollment(self):
         at = self.open("pages/2_Schedule_and_profile.py")
         self.assertIn("guideline 7h 0m or more", texts(at, "caption")[0])  # age 20 on the demo date
