@@ -124,3 +124,25 @@ The core diary (CSD-Core) asks:
 - Sleepiness (1–5) is our own addition, not a CSD-Core item.
 - The diary was developed "primarily for the purposes of insomnia research".
 - Our `sleep_min` (time in bed minus latency minus awake time) approximates CSD total sleep time. Because we merge "into bed" with "tried to sleep" and skip "out of bed", it slightly overstates sleep for anyone who lies in bed awake before trying to sleep.
+
+## Generator tuning (`scripts/seed_simulated.py`)
+
+The table compares generator output with Okano. We measured it on a disposable database seeded with `SEED = 3200`. Only the Q1 and Q5 constants changed. Night-level sleep is unchanged, so Q2, Q3, Q4 and Q6 are unaffected.
+
+| Constant | Before | After | Basis |
+|---|---:|---:|---|
+| `SCORE_PCT_PER_WEEK_DEFICIT_HOUR` | 10.0 | 7.0 | Okano r = 0.38. *Derived* slope: 0.38 × ~13 pts ÷ 41 min ≈ 7 pts/h |
+| `SCORE_PCT_PER_NIGHT_DEFICIT_HOUR` | 1.0 | 0.0 | Okano: no night-before relation (rs < 0.20) |
+| `SCORE_NOISE_SD` | 4.0 | 10.0 | Planning assumption, chosen so the realized r lands near Okano's |
+| `QUALITY_PER_BED_SD_HOUR` | 1.0 | 0.4 | Okano inconsistency vs quality r = −0.51 (males) |
+
+| Measure | Okano | Before | After |
+|---|---|---:|---:|
+| r(exam %, mean sleep over 7 nights before) | 0.3–0.4 (week before quizzes) | 0.66 | 0.37 |
+| r(exam %, exam-morning sleep) | < 0.20, n.s. | 0.50 | 0.24 (within student 0.08) |
+| r(student mean sleep, mean score) | 0.38 | 0.62 | 0.41 |
+| r(student sleep-duration SD, mean score) | −0.36 | −0.55 | −0.37 |
+| r(student sleep-duration SD, mean quality) | −0.51 (males) | −0.61 | −0.53 |
+| Mean sleep; SD of student means | 7 h 8 min; 41 min | 7.64 h; 37 min | unchanged |
+
+The remaining constants have no size in any cited source. Each is marked as a planning assumption in the file. For three of them a source gives only the direction: CDC for late caffeine (Q3), and von der Embse for exam weeks raising worry (Q4/Q6).
