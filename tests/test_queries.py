@@ -278,8 +278,8 @@ class QueryTest(unittest.TestCase):
 
     def test_q6_short_sleep_stress(self):
         self.load(self.q6_fixture)
-        self.assertEqual(self.rows("q6"), [("sim-J", "neutral", 3, 5, 1, 3, 1)])
-        self.assertEqual(self.rows("q6", min_dates=2),
+        self.assertEqual(self.rows("q6", window_start=d(10, 12)), [("sim-J", "neutral", 3, 5, 1, 3, 1)])
+        self.assertEqual(self.rows("q6", window_start=d(10, 12), min_dates=2),
                          [("sim-J", "neutral", 3, 5, 1, 3, 2), ("sim-K", "neutral", 2, 3, 1, 3, 2)])
         self.assertEqual(self.rows("q6", window_start=d(11, 2)), [(None, None, None, None, None, 0, 0)])
 
@@ -291,11 +291,24 @@ class QueryTest(unittest.TestCase):
             fixture(pilot)
         for qid, spec in analytics.QUERIES.items():
             n_col = spec["chart"]["n"] if qid != "q6" else "students_in_window"
-            sim = analytics.run(self.conn, qid)
+            window = {"window_start": d(10, 12)} if qid == "q6" else {}  # the fixtures' week
+            sim = analytics.run(self.conn, qid, **window)
             self.assertTrue((sim[n_col].fillna(0) == 0).all(), qid)
             self.assertEqual(analytics.interpret(qid, sim, "simulated"),
                              "No eligible observations for simulated data yet.")
-            self.assertGreater(analytics.run(self.conn, qid, data_source="pilot")[n_col].fillna(0).sum(), 0, qid)
+            self.assertGreater(analytics.run(self.conn, qid, data_source="pilot", **window)[n_col].fillna(0).sum(), 0, qid)
+
+    def test_question_and_parameter_help_parsed_from_sql(self):
+        q2 = analytics.QUERIES["q2"]
+        self.assertTrue(q2["question"].startswith("In the Monday-Sunday week starting @week_start, which students'"))
+        self.assertTrue(q2["question"].endswith("than among all other students?"))  # continuation lines joined
+        self.assertNotIn("--", q2["question"])
+        self.assertNotIn("Eligible student", q2["question"])                   # stops at the next comment block
+        self.assertEqual(analytics.QUERIES["q3"]["param_help"]["late_after"],
+                         "caffeine after this time on the waking day is late")
+        for qid, spec in analytics.QUERIES.items():
+            self.assertTrue(spec["question"], qid)
+            self.assertEqual(set(spec["param_help"]), set(spec["params"]), qid)  # every parameter has help text
 
     def test_interpretations(self):
         self.load(self.q3_fixture)

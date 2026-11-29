@@ -38,9 +38,9 @@ Ad-hoc SQL in `sanity_checks()` (the official Q1-Q6 queries live in `queries/`).
 
 | Query | Check | Result | Direction holds |
 |---|---|---|---|
-| Q1 | slope of score − own mean exam % (pct pts per hour of sleep): 7-night mean vs exam morning; raw sleep, then sleep centred within student | raw 3.35 vs 1.14; within 9.59 vs 2.44 (936 exams, 100 students) | yes |
+| Q1 | slope of score − own mean exam % (pct pts per hour of sleep): 7-night mean vs exam morning; raw sleep, then sleep centred within student | raw 2.19 vs 0.42; within 6.25 vs 0.90 (936 exams, 100 students) | yes |
 | Q2 | student-weeks below target: night owls with pre-9 AM class (18 students) vs others | 88% of 202 vs 59% of 954 | yes |
 | Q3 | mean latency, late-use vs earlier-only nights (paired within students) | 27.0 vs 16.5 min, +10.5 min (100 students; 100 also have no-drink nights) | yes |
 | Q4 | heavy vs lighter weeks: mean sleep (min), stress, exam worry | 432 vs 471; 3.71 vs 2.51; 3.45 vs 2.05 | yes |
-| Q5 | student-weeks: corr(bedtime SD, mean quality); quality in regular vs irregular half | r = -0.65; 3.57 vs 2.83 (1156 weeks) | yes |
+| Q5 | student-weeks: corr(bedtime SD, mean quality); quality in regular vs irregular half | r = -0.39; 3.81 vs 3.45 (1156 weeks) | yes |
 | Q6 | students with >= 3 matched dates in some 7-day window | 19 | yes |
