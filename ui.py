@@ -1,5 +1,5 @@
-"""Shared bits for the Streamlit pages: sidebar (student + day), profile form and checks, shared reads, formatting,
-friendly DB errors."""
+"""Shared bits for app.py and the pages: the signed-in student, leaving a page, profile form and checks, shared reads,
+formatting, friendly DB errors."""
 from datetime import date, datetime, time, timedelta
 
 import streamlit as st
@@ -7,7 +7,8 @@ import streamlit as st
 import db
 
 DEMO_STUDENT = "Demo Student"
-GET_STARTED = "pages/1_Get_started.py"
+DATE_FORMAT = "MM/DD/YYYY"  # every date and datetime input
+CHRONOTYPES = {"early": "Early bird", "neutral": "In between", "night_owl": "Night owl"}  # Student.chronotype
 
 
 def profiles(conn):
@@ -18,6 +19,20 @@ def profiles(conn):
               " ORDER BY pseudonym", (DEMO_STUDENT,))}
 
 
+def current_student(conn):
+    """The signed-in student_id, or None for a visitor without a profile. Kept in session state and, because a
+    browser refresh starts a new session, in the URL as ?student=<id>."""
+    ss = st.session_state
+    students = profiles(conn)
+    if ss.get("student_id") not in students:  # first visit, a refresh, a switch, or the student no longer exists
+        ss["student_id"] = next((i for i in students if str(i) == st.query_params.get("student")), None)
+    if ss["student_id"] is None:
+        st.query_params.clear()
+    else:
+        st.query_params["student"] = str(ss["student_id"])  # re-set every run: switching pages clears query params
+    return ss["student_id"]
+
+
 def leave(conn, page=None):
     """Close the page's connection, then st.switch_page(page), or st.rerun() with no page. Both stop the script
     before its own close, and an open connection's read snapshot holds metadata locks that block DROP DATABASE
@@ -26,29 +41,6 @@ def leave(conn, page=None):
     if page:
         st.switch_page(page)
     st.rerun()
-
-
-def sidebar(conn):
-    """Student selector + the day being viewed, shared by every page through session state.
-    Returns (student_id, demo_date). With no student chosen yet, sends the visitor to Get started."""
-    students = profiles(conn)
-    ss = st.session_state
-    if ss.get("student_id") not in students:  # first visit, a browser refresh, or the student no longer exists
-        # A refresh starts a new session, so the choice is also kept in the URL (?student=<id>).
-        from_url = next((i for i in students if str(i) == st.query_params.get("student")), None)
-        if from_url is None:
-            leave(conn, GET_STARTED)
-        ss["student_id"] = from_url
-    st.query_params["student"] = str(ss["student_id"])  # re-set every run: switching pages clears query params
-    ss.setdefault("demo_date", date.today())
-    # Plain keys hold the choice; widget keys are re-seeded each run because Streamlit drops
-    # widget state when the user switches pages.
-    ss["_student_id"], ss["_demo_date"] = ss["student_id"], ss["demo_date"]
-    st.sidebar.selectbox("Student", list(students), format_func=students.get, key="_student_id",
-                         on_change=lambda: ss.update(student_id=ss["_student_id"]))
-    st.sidebar.date_input("View another day", key="_demo_date",
-                          on_change=lambda: ss.update(demo_date=ss["_demo_date"]))
-    return ss["student_id"], ss["demo_date"]
 
 
 def age_on(dob, day):
@@ -71,9 +63,10 @@ def profile_inputs(student, max_dob):
     Returns (pseudonym, dob, chronotype, target_min). The target is entered in hours and returned in whole minutes,
     the unit Student.target_min stores."""
     pseudonym = st.text_input("Pseudonym (never a real name)", student.get("pseudonym", ""), max_chars=50)
-    dob = st.date_input("Date of birth", student.get("dob"), min_value=date(1950, 1, 1), max_value=max_dob)
-    chronotypes = ["early", "neutral", "night_owl"]
-    chronotype = st.selectbox("Chronotype", chronotypes, index=chronotypes.index(student.get("chronotype", "neutral")))
+    dob = st.date_input("Date of birth", student.get("dob"), min_value=date(1950, 1, 1), max_value=max_dob,
+                        format=DATE_FORMAT)
+    chronotype = st.selectbox("Chronotype", list(CHRONOTYPES), list(CHRONOTYPES).index(student.get("chronotype", "neutral")),
+                              format_func=CHRONOTYPES.get, help="When you'd naturally fall asleep if nothing got in the way.")
     hours = st.number_input("Sleep target (hours)", 4.0, 12.0, student.get("target_min", 480) / 60, step=0.25)
     return pseudonym.strip(), dob, chronotype, round(hours * 60)
 

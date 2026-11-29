@@ -25,26 +25,27 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 ## Run
 
 ```sh
-.venv/bin/streamlit run Today.py
+.venv/bin/streamlit run app.py
 ```
 
 `DB_NAME` in `.env` picks the database (default `rested_demo`). To record pilot check-ins, set it to `rested`.
 
 ## Using Rested
 
-There are no passwords: a profile is a pseudonym plus a few facts. The sidebar keeps the chosen student (also in the URL, so a refresh stays put) and a **View another day** picker that defaults to today.
+There are no passwords: a profile is a pseudonym plus a few facts. The signed-in profile is kept in the URL, so a refresh stays put. The sidebar lists the pages in the order you use them (**Set up**, then **Every day**, then **Explore**) and has an **Another day** picker that defaults to today.
 
-1. **Get started:** a first visit lands here. Create a profile: pseudonym, date of birth, chronotype and a sleep target in hours. The target must fit the CDC guideline for your age. Or continue as an existing profile.
-2. **Schedule and profile → Add a class:** course code, title, section, days, start and end time, semester and first/last class date (default Fall 2026, 2026-09-09 to 2026-12-09). Sections are shared. If the section is already in Rested you join it with its meetings and assessments, and the page says the days and times you typed were not used.
-3. **Schedule and profile → Add an assessment:** an exam, quiz, project or presentation in one of your sections. The tables above the forms list meetings and assessments, upcoming first.
-4. **Today:** tonight's plan works back from tomorrow's first class or assessment. Wake 60 minutes before it, then count back your sleep target. *Save tonight's plan* keeps it under **Saved plans**. With no class tomorrow it is a free morning and asks for a wake time.
-5. **Daily log → Morning:** log last night's sleep under the wake date. Mornings go in date order and can't be edited. The form starts on the day after your latest logged morning, so a new student can catch up on the last few nights one after another.
-6. **Alert:** three short nights in a row (under 6 hours) bring up a supportive link to Find@Northeastern on Daily log and Today.
+1. **Get started:** a first visit shows only this page, with no menu. Create a profile: pseudonym, date of birth, chronotype and a sleep target in hours. The target must fit the CDC guideline for your age. Or continue as an existing profile.
+2. **Your classes → Add a class:** creating a profile brings you here. Enter course code, title, section, days, start and end time, semester and first/last class date (default Fall 2026, 2026-09-09 to 2026-12-09). Sections are shared. If the section is already in Rested you join it with its meetings and assessments, and the page says the days and times you typed were not used.
+3. **Your classes → Add an exam:** an exam in one of your sections. The tables above the forms list meetings and exams, upcoming first. (The schema also stores quizzes, projects and presentations; the simulated cohort uses them.)
+4. **Tonight's plan:** once you have a class, the app opens here. The plan works back from tomorrow's first class or exam: wake 60 minutes before it, then count back your sleep target. *Save tonight's plan* keeps it under **Saved plans**. With no class tomorrow it is a free morning and asks for a wake time.
+5. **Sleep diary → Morning:** log last night's sleep under the date you woke up. Mornings go in date order and can't be edited. If you missed some, the page says so: pick each missed day under **Another day** and log it before today's.
+6. **Alert:** three short nights in a row (under 6 hours) bring up a supportive link to Find@Northeastern on Sleep diary and Tonight's plan.
 7. **Insights:** cohort queries over the simulated semester, or over pilot data once real profiles have logged enough.
+8. **Your profile:** edit your details, or *Switch profile* to go back to Get started.
 
-**Demo Student** has a Wed 10:00 AM class (DEMO 1000) and morning diaries on 2026-10-18 and 2026-10-19. Pick Tue 2026-10-20 in *View another day* to see its week:
+**Demo Student** has a Wed 10:00 AM class (DEMO 1000) and morning diaries on 2026-10-18 and 2026-10-19. Continue as Demo Student and pick Tue 2026-10-20 under *Another day* to see its week:
 
-- Today shows wake 9:00 AM and bedtime 1:00 AM.
+- Tonight's plan shows wake 9:00 AM and bedtime 1:00 AM.
 - Logging the 2026-10-20 morning (bed 00:40, wake 06:45, 15 min to fall asleep, 10 min awake) gives 340 minutes and the three-short-nights alert.
 
 To reset `rested_demo` after a rehearsal, run `.venv/bin/python scripts/reset_demo.py`. It takes about 10 seconds.
@@ -53,7 +54,7 @@ To reset `rested_demo` after a rehearsal, run `.venv/bin/python scripts/reset_de
 
 | Path | Contents |
 |---|---|
-| `Today.py`, `pages/` | Streamlit pages: Today, Get started, Schedule and profile, Daily log, Insights |
+| `app.py`, `views/` | Streamlit entry point (navigation, signed-in student, day picker) and its pages: profile, classes, today, sleep_diary, insights |
 | `db.py` | Connection, the transactional write paths (profiles, classes, diaries, bedtimes), and the SQL file applier |
 | `db/` | Numbered SQL: tables, views, bedtime function, triggers, reference rows. Each file opens in Workbench as-is. |
 | `queries/` | Q1–Q6. Each file holds the question, its `SET @param` defaults and one SELECT. |

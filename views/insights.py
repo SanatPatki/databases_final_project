@@ -6,8 +6,8 @@ import streamlit as st
 
 import analytics
 import db
+import ui
 
-st.set_page_config(page_title="Rested | Insights")
 st.title("Insights")
 
 # Labels for the SQL parameters; the help text comes from each SET line's comment in the query file.
@@ -29,7 +29,7 @@ inputs = [(name, default) for name, default in spec["params"].items() if name !=
 for col, (name, default) in zip(st.columns(max(len(inputs), 1)), inputs):
     label, helptext = LABELS.get(name, name.replace("_", " ")), spec["param_help"].get(name)
     if isinstance(default, date):
-        params[name] = col.date_input(label, default, key=f"{qid}_{name}", help=helptext)
+        params[name] = col.date_input(label, default, key=f"{qid}_{name}", help=helptext, format=ui.DATE_FORMAT)
     elif isinstance(default, int):
         params[name] = col.number_input(label, value=default, step=1, key=f"{qid}_{name}", help=helptext)
     else:

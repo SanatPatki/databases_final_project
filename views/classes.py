@@ -1,5 +1,5 @@
-"""Rested | Schedule and profile: profile with guideline check, classes, meetings and assessments, and the forms that
-add them."""
+"""Rested | Your classes: the student's classes, meetings and exams, and the forms that add them. Step 2 of
+setting up; Tonight's plan works back from what is here."""
 from datetime import date, datetime, time, timedelta
 
 import mysql.connector
@@ -8,40 +8,15 @@ import streamlit as st
 import db
 import ui
 
-st.set_page_config(page_title="Rested | Schedule and profile")
-st.title("Schedule and profile")
+st.title("Your classes")
 
 conn = db.connect()
-student_id, demo_date = ui.sidebar(conn)
-(student,) = db.rows(conn, "SELECT pseudonym, dob, chronotype, target_min FROM Student WHERE student_id = %s",
-                     (student_id,))
+ss = st.session_state
+student_id, demo_date = ss["student_id"], ss["demo_date"]
 DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]  # ISO weekday d is DAYS[d - 1]
-# The checklist and the schedule tables sit above the forms but are filled in at the end of the script,
+# The next step and the schedule tables sit above the forms but are filled in at the end of the script,
 # so they already include whatever a form saved on this run.
-checklist = st.container()
-
-# ---------------------------------------------------------------- profile
-st.subheader("Profile")
-age = ui.age_on(student["dob"], demo_date)
-g = ui.guideline(conn, age)
-if g:
-    st.caption(f"Age {age} on {ui.fmt_day(demo_date)}: guideline {ui.band(g)} "
-               f"([{g['source_name']}]({g['source_url']})).")
-with st.form("profile", enter_to_submit=False):
-    pseudonym, dob, chronotype, target_min = ui.profile_inputs(student, demo_date)
-    if st.form_submit_button("Save profile"):
-        if problem := ui.profile_problem(conn, pseudonym, dob, target_min, demo_date):
-            st.error(problem)
-        else:
-            try:
-                with db.transaction(conn) as cur:
-                    cur.execute("UPDATE Student SET pseudonym = %s, dob = %s, chronotype = %s, target_min = %s"
-                                " WHERE student_id = %s", (pseudonym, dob, chronotype, target_min, student_id))
-                st.success("Profile saved.")
-            except mysql.connector.Error as e:
-                st.error(ui.explain(e, duplicate="That pseudonym is already taken."))
-
-st.subheader("Classes")
+next_step = st.container()
 schedule = st.container()
 
 # ---------------------------------------------------------------- add a class
@@ -57,10 +32,10 @@ with st.form("class", enter_to_submit=False):
     end = c2.time_input("End time", time(11, 5), step=300)
     c1, c2, c3 = st.columns(3)
     semester = c1.text_input("Semester", "Fall 2026", max_chars=20)
-    first = c2.date_input("First class", date(2026, 9, 9))
-    last = c3.date_input("Last class", date(2026, 12, 9))
+    first = c2.date_input("First class", date(2026, 9, 9), format=ui.DATE_FORMAT)
+    last = c3.date_input("Last class", date(2026, 12, 9), format=ui.DATE_FORMAT)
     st.caption("Sections are shared. If this section is already in Rested you join it as it is, with its meetings "
-               "and assessments, and the days and times above are not used.")
+               "and exams, and the days and times above are not used.")
     if st.form_submit_button("Add class"):
         code, title, section_code, semester = code.strip(), title.strip(), section_code.strip(), semester.strip()
         if not (code and title and section_code and semester):
@@ -79,7 +54,7 @@ with st.form("class", enter_to_submit=False):
                                f"{ui.fmt_time(start)} to {ui.fmt_time(end)}, {ui.fmt_day(first)} to {ui.fmt_day(last)}.")
                 else:
                     st.info(f"{code}-{section_code} ({semester}) was already in Rested, so you joined it and inherited "
-                            "its meetings and assessments. The days and times you typed were not used.")
+                            "its meetings and exams. The days and times you typed were not used.")
 
 
 def section_name(s):
@@ -100,31 +75,32 @@ if others:
             cur.execute("INSERT INTO Enrollment (student_id, section_id) VALUES (%s, %s)", (student_id, pick["section_id"]))
         ui.leave(conn)
 
-# ---------------------------------------------------------------- add an assessment
+# ---------------------------------------------------------------- add an exam
+# ponytail: exams only in the app; Assessment also takes quiz/project/presentation (the simulated cohort uses them).
 enrolled = ui.enrolled(conn, student_id)
-st.subheader("Add an assessment")
+st.subheader("Add an exam")
 if not enrolled:
     st.caption("Add a class first.")
 else:
-    with st.form("assessment", enter_to_submit=False):
-        c1, c2 = st.columns([3, 2])
-        section = c1.selectbox("Section", enrolled, format_func=section_name)
-        kind = c2.selectbox("Type", ["exam", "quiz", "project", "presentation"])  # Assessment.assessment_type
+    with st.form("exam", enter_to_submit=False):
+        section = st.selectbox("Section", enrolled, format_func=section_name)
         title = st.text_input("Title (optional)", max_chars=120, placeholder="Midterm")
-        starts_at = st.datetime_input("Starts", datetime.combine(demo_date + timedelta(days=1), time(8, 0)))
+        starts_at = st.datetime_input("Starts", datetime.combine(demo_date + timedelta(days=1), time(8, 0)),
+                                      format=ui.DATE_FORMAT)
         points = st.number_input("Points possible", min_value=1.0, max_value=9999.0, value=100.0)
-        if st.form_submit_button("Add assessment"):
-            title = title.strip() or kind.capitalize()
+        if st.form_submit_button("Add exam"):
+            title = title.strip() or "Exam"
             try:
                 with db.transaction(conn) as cur:
                     cur.execute("INSERT INTO Assessment (section_id, assessment_type, title, starts_at, points_possible)"
-                                " VALUES (%s, %s, %s, %s, %s)", (section["section_id"], kind, title, starts_at, points))
-                st.success(f"Added {section['code']} {title} ({kind}) on {ui.fmt_dt(starts_at)}.")
+                                " VALUES (%s, 'exam', %s, %s, %s)", (section["section_id"], title, starts_at, points))
+                st.success(f"Added {section['code']} {title} on {ui.fmt_dt(starts_at)}.")
             except mysql.connector.Error as e:
                 st.error(ui.explain(e))
 
 # ---------------------------------------------------------------- schedule (shown above the forms)
 with schedule:
+    st.subheader("This semester")
     for s in enrolled:
         c1, c2 = st.columns([4, 1])
         c1.write(section_name(s))
@@ -152,9 +128,9 @@ with schedule:
     else:
         st.caption("No weekly meetings.")
 
-    st.markdown("**Assessments**")
+    st.markdown("**Exams**")
     assessments = db.rows(conn,
-                          "SELECT co.code, se.section_code, a.assessment_type, a.title, a.starts_at, a.points_possible"
+                          "SELECT co.code, se.section_code, a.title, a.starts_at, a.points_possible"
                           " FROM Enrollment e JOIN Assessment a ON a.section_id = e.section_id"
                           " JOIN Section se ON se.section_id = e.section_id JOIN Course co ON co.course_id = se.course_id"
                           " WHERE e.student_id = %s ORDER BY a.starts_at", (student_id,))
@@ -162,16 +138,17 @@ with schedule:
     past = [a for a in reversed(assessments) if a["starts_at"].date() < demo_date]  # most recent first
     if assessments:
         st.dataframe([{
-            "When": when, "Section": f"{a['code']}-{a['section_code']}", "Type": a["assessment_type"],
+            "When": when, "Section": f"{a['code']}-{a['section_code']}",
             "Title": a["title"], "Starts": ui.fmt_dt(a["starts_at"]), "Points": float(a["points_possible"]),
         } for when, group in (("Upcoming", upcoming), ("Past", past)) for a in group], hide_index=True)
     else:
-        st.caption("No assessments.")
+        st.caption("No exams yet.")
 
-with checklist:
-    if not enrolled:
-        st.info("**Set up your semester**\n\n1. Add your classes below.\n2. Add your exams, quizzes, projects and "
-                "presentations.\n3. Open Today to see tonight's plan.")
-        st.page_link("Today.py", label="Open Today")
+with next_step:
+    if enrolled:
+        st.page_link("views/today.py", label="Done adding classes? See tonight's plan", icon=":material/arrow_forward:")
+    else:
+        st.info("**Step 2 of 2: add the classes you're taking**, with their days and times, then your exams. "
+                "Tonight's plan works back from tomorrow's first class or exam.")
 
 conn.close()

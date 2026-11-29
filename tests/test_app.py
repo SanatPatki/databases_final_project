@@ -1,4 +1,4 @@
-"""The demo walkthrough from docs/prototype_plan.md driven through the Streamlit pages (streamlit.testing AppTest).
+"""The student flow driven through app.py and the views/ pages (streamlit.testing AppTest).
 
 Each test rebuilds the disposable database `rested_test_app` (never rested or rested_demo) and loads the demo fixture.
 Run: .venv/bin/python -m unittest discover tests
@@ -62,7 +62,7 @@ class AppWalkthroughTest(DatabaseTest):
 
     def open(self, page=None, student_id=None, day=DEMO_DATE):
         # A returning visitor: the student (default: the demo student) is in the URL, viewing `day`.
-        at = AppTest.from_file(str(ROOT / "Today.py"), default_timeout=30)
+        at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=30)
         at.query_params["student"] = str(student_id or self.student_id)
         at.session_state["demo_date"] = day
         at.run()
@@ -92,9 +92,8 @@ class AppWalkthroughTest(DatabaseTest):
         self.assertEqual(self.history(at), ["Wed 2026-10-21 1:00 AM"])
 
         # 2. Enter the Tuesday diary: 365 in bed - 25 awake = 340 minutes.
-        self.go(at, "pages/3_Daily_log.py")
-        self.assertEqual(at.selectbox(key="_student_id").value, self.student_id)  # sidebar carried over
-        self.assertEqual(at.date_input(key="_demo_date").value, date(2026, 10, 20))
+        self.go(at, "views/sleep_diary.py")
+        self.assertEqual(at.date_input(key="demo_date").value, date(2026, 10, 20))  # the day carried over
         widget(at, "datetime_input", "Went to bed").set_value(datetime(2026, 10, 20, 0, 40))
         widget(at, "datetime_input", "Woke up").set_value(datetime(2026, 10, 20, 6, 45))
         widget(at, "number_input", "Minutes to fall asleep").set_value(15)
@@ -108,7 +107,7 @@ class AppWalkthroughTest(DatabaseTest):
         self.assertFalse(buttons(at, "Save morning diary"))  # the saved day shows its summary, not the form
 
         # 3. Today now shows three logged nights, 6h 45m below target, and exactly one alert.
-        self.go(at, "Today.py")
+        self.go(at, "views/today.py")
         m = metrics(at)
         self.assertEqual((m["Observed shortfall"], m["Logged nights"]), ("6h 45m below target", "3 of 7"))
         self.assertIn(f"[Find@Northeastern]({NEU_URL})", texts(at, "warning")[0])
@@ -123,13 +122,13 @@ class AppWalkthroughTest(DatabaseTest):
         self.assertEqual(self.counts(), before)
 
         # 5. Add an 8:00 AM Wednesday exam (the form defaults to tomorrow 8:00 AM; set it anyway).
-        self.go(at, "pages/2_Schedule_and_profile.py")
+        self.go(at, "views/classes.py")
         widget(at, "datetime_input", "Starts").set_value(datetime(2026, 10, 21, 8, 0))
-        click(at, "Add assessment")  # type defaults to exam
+        click(at, "Add exam")
         self.assertIn("Wed 2026-10-21 8:00 AM", list(at.dataframe[-1].value["Starts"]))
 
         # 6. Recalculate: wake 7:00 AM Wednesday, bedtime 11:00 PM Tuesday; history keeps both.
-        self.go(at, "Today.py")
+        self.go(at, "views/today.py")
         m = metrics(at)
         self.assertEqual((m["Next commitment"], m["Wake time"], m["Suggested bedtime"]), ("8:00 AM", "7:00 AM", "11:00 PM"))
         self.assertIn("Wed 2026-10-21 · DEMO 1000 Exam", texts(at, "caption"))
@@ -139,19 +138,19 @@ class AppWalkthroughTest(DatabaseTest):
 
     def test_free_morning_asks_for_wake_time(self):
         at = self.open()
-        at.date_input(key="_demo_date").set_value(date(2026, 10, 21)).run()  # Thursday has nothing scheduled
+        at.date_input(key="demo_date").set_value(date(2026, 10, 21)).run()  # Thursday has nothing scheduled
         self.assertIn("Free morning", texts(at, "info")[0])
         self.assertFalse([b for b in at.button if b.label == "Save tonight's plan"])
         widget(at, "time_input", "Preferred wake time").set_value(time(9, 30)).run()
         self.assertEqual(metrics(at)["Suggested bedtime"], "1:30 AM")
         click(at, "Save tonight's plan")
         self.assertEqual(self.scalar("SELECT COUNT(*) FROM Bedtime_Recommendation WHERE commitment_at IS NULL"), 1)
-        self.go(at, "pages/2_Schedule_and_profile.py")  # the other page uses the same demo date on its first run
-        self.assertEqual(at.date_input(key="_demo_date").value, date(2026, 10, 21))
-        self.assertIn("Age 20 on Wed 2026-10-21", texts(at, "caption")[0])
+        self.go(at, "views/sleep_diary.py")  # the other page uses the same day on its first run
+        self.assertEqual(at.date_input(key="demo_date").value, date(2026, 10, 21))
+        self.assertEqual(widget(at, "datetime_input", "Woke up").value, datetime(2026, 10, 21, 7, 0))
 
     def test_trigger_and_check_errors_are_friendly(self):
-        at = self.open("pages/3_Daily_log.py")
+        at = self.open("views/sleep_diary.py")
         before = self.counts()
         widget(at, "datetime_input", "Went to bed").set_value(datetime(2026, 10, 16, 23, 0))
         widget(at, "datetime_input", "Woke up").set_value(datetime(2026, 10, 17, 7, 0))  # before the 10-18 diary
@@ -164,7 +163,7 @@ class AppWalkthroughTest(DatabaseTest):
         self.assertEqual(self.counts(), before)
 
     def test_evening_study_and_beverage(self):
-        at = self.open("pages/3_Daily_log.py")
+        at = self.open("views/sleep_diary.py")
         widget(at, "number_input", "Study minutes: DEMO 1000-01").set_value(45)
         click(at, "Save evening diary")
         self.assertIn("Saved the evening", texts(at, "success")[0])
@@ -179,7 +178,7 @@ class AppWalkthroughTest(DatabaseTest):
         self.assertIn("2 drinks", texts(at, "caption")[-1])
 
     def test_evening_last_meal_after_midnight_is_next_date(self):
-        at = self.open("pages/3_Daily_log.py")
+        at = self.open("views/sleep_diary.py")
         for evening, meal in ((date(2026, 10, 19), time(0, 30)), (date(2026, 10, 20), time(21, 15))):
             widget(at, "date_input", "Evening of").set_value(evening)
             widget(at, "time_input", "Last meal (optional)").set_value(meal)
@@ -189,8 +188,9 @@ class AppWalkthroughTest(DatabaseTest):
         self.assertEqual(meals, "2026-10-20 00:30:00,2026-10-20 21:15:00")
 
     def test_profile_target_checked_against_guideline_and_enrollment(self):
-        at = self.open("pages/2_Schedule_and_profile.py")
-        self.assertIn("guideline 7 hours or more", texts(at, "caption")[0])  # age 20 on the demo date
+        at = self.open("views/profile.py")
+        self.assertEqual(texts(at, "title"), ["Your profile"])
+        self.assertIn("the guideline is 7 hours or more", texts(at, "caption")[0])  # age 20
         widget(at, "number_input", "Sleep target (hours)").set_value(6.0)
         click(at, "Save profile")
         self.assertIn("outside the guideline", texts(at, "error")[0])
@@ -201,6 +201,7 @@ class AppWalkthroughTest(DatabaseTest):
         self.assertEqual(texts(at, "success"), ["Profile saved."])
         self.assertEqual(self.scalar("SELECT CONCAT(target_min, chronotype) FROM Student WHERE student_id = %s",
                                      (self.student_id,)), "450night_owl")
+        self.go(at, "views/classes.py")
         click(at, "Remove DEMO 1000-01")
         self.assertEqual(self.scalar("SELECT COUNT(*) FROM Enrollment"), 0)
         click(at, "Enroll")
@@ -211,9 +212,11 @@ class AppWalkthroughTest(DatabaseTest):
         conn.cursor().execute("INSERT INTO Student (pseudonym, dob, data_source) VALUES ('Cohort 1', '2005-01-01', 'simulated')")
         conn.commit()
         conn.close()
-        at = AppTest.from_file(str(ROOT / "Today.py"), default_timeout=30)  # no ?student= and no session yet
+        at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=30)  # no ?student= and no session yet
         at.run()
         self.assertEqual(texts(at, "title"), ["Get started"])
+        self.assertEqual(widget(at, "selectbox", "Profile").options, ["Demo Student"])  # no cohort students
+        self.assertNotIn("demo_date", at.session_state)  # no day picker until there is a profile
         widget(at, "text_input", "Pseudonym (never a real name)").set_value("Avery")
         widget(at, "date_input", "Date of birth").set_value(date(2005, 5, 5))
         widget(at, "number_input", "Sleep target (hours)").set_value(6.0)
@@ -223,15 +226,14 @@ class AppWalkthroughTest(DatabaseTest):
 
         widget(at, "number_input", "Sleep target (hours)").set_value(8.0)
         click(at, "Create profile")
-        self.assertEqual(texts(at, "title"), ["Schedule and profile"])
+        self.assertEqual(texts(at, "title"), ["Your classes"])  # step 2
         new_id = self.scalar("SELECT student_id FROM Student WHERE pseudonym = 'Avery' AND data_source = 'pilot'")
-        self.assertEqual(at.selectbox(key="_student_id").value, new_id)
-        self.assertEqual(at.selectbox(key="_student_id").options, ["Avery", "Demo Student"])  # no cohort students
+        self.assertEqual(at.session_state["student_id"], new_id)
         self.assertEqual(at.query_params["student"], str(new_id))  # a refresh comes back to the same student
         self.assertEqual(widget(at, "date_input", "View another day").value, date.today())
 
     def test_get_started_duplicate_and_continue_existing(self):
-        at = AppTest.from_file(str(ROOT / "Today.py"), default_timeout=30)  # first visit lands on Get started
+        at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=30)  # first visit lands on Get started
         at.run()
         widget(at, "text_input", "Pseudonym (never a real name)").set_value("Demo Student")
         widget(at, "date_input", "Date of birth").set_value(date(2005, 5, 5))
@@ -239,11 +241,11 @@ class AppWalkthroughTest(DatabaseTest):
         self.assertEqual(texts(at, "error"), ["That pseudonym is already taken."])
         self.assertEqual(self.scalar("SELECT COUNT(*) FROM Student"), 1)
         click(at, "Continue")
-        self.assertEqual(texts(at, "title"), ["Today"])
+        self.assertEqual(texts(at, "title"), ["Tonight's plan"])  # the demo student has a class
         self.assertEqual(at.query_params["student"], str(self.student_id))
 
     def test_url_with_unknown_student_goes_to_get_started(self):
-        at = AppTest.from_file(str(ROOT / "Today.py"), default_timeout=30)
+        at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=30)
         at.query_params["student"] = "999"
         at.run()
         self.assertFalse(at.exception, at.exception)
@@ -265,45 +267,46 @@ class AppWalkthroughTest(DatabaseTest):
         click(at, "Add class")
 
     def test_new_student_adds_class_and_today_plans_around_it(self):
-        at = AppTest.from_file(str(ROOT / "Today.py"), default_timeout=30)
+        at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=30)
         at.run()  # first visit: Get started
         widget(at, "text_input", "Pseudonym (never a real name)").set_value("Avery")
         widget(at, "date_input", "Date of birth").set_value(date(2005, 5, 5))
         click(at, "Create profile")
-        self.assertEqual(texts(at, "title"), ["Schedule and profile"])
-        self.assertIn("Set up your semester", texts(at, "info")[0])
-        self.assertIn("Open Today", links(at))
-        at.date_input(key="_demo_date").set_value(DEMO_DATE).run()
+        self.assertEqual(texts(at, "title"), ["Your classes"])
+        self.assertIn("Step 2 of 2", texts(at, "info")[0])
+        self.assertFalse(links(at))  # nothing to plan around yet
+        at.date_input(key="demo_date").set_value(DEMO_DATE).run()
         self.add_class(at, "CS 3200", [2, 3])  # Tue, Wed 9:00
         self.assertIn("Added CS 3200-01: Tue, Wed 9:00 AM to 9:50 AM", texts(at, "success")[0])
-        self.assertFalse([t for t in texts(at, "info") if "Set up your semester" in t])  # checklist done
+        self.assertFalse([t for t in texts(at, "info") if "Step 2 of 2" in t])
+        self.assertIn("Done adding classes? See tonight's plan", links(at))
         self.assertEqual(list(at.dataframe[0].value["Day"]), ["Tue", "Wed"])  # the meetings table is up to date
 
-        self.go(at, "Today.py")
+        self.go(at, "views/today.py")
         m = metrics(at)
         self.assertEqual((m["Next commitment"], m["Wake time"]), ("9:00 AM", "8:00 AM"))
         self.assertIn("Wed 2026-10-21 · CS 3200 class", texts(at, "caption"))
-        self.assertNotIn("Logged nights", m)  # nothing logged yet: one line linking to Daily log instead
-        self.assertIn("No nights logged this week yet. Log last night's sleep in Daily log", links(at))
+        self.assertNotIn("Logged nights", m)  # nothing logged yet: one line linking to Sleep diary instead
+        self.assertIn("No nights logged this week yet. Log last night's sleep", links(at))
 
     def test_joining_an_existing_section_says_meetings_are_inherited(self):
-        at = self.open("pages/2_Schedule_and_profile.py", student_id=self.pilot())
+        at = self.open("views/classes.py", student_id=self.pilot())
         self.add_class(at, demo_fixture.COURSE_CODE, [1], time(7, 0), time(8, 0))
-        self.assertIn("already in Rested, so you joined it and inherited its meetings and assessments",
+        self.assertIn("already in Rested, so you joined it and inherited its meetings and exams",
                       texts(at, "info")[0])
         self.assertIn("The days and times you typed were not used.", texts(at, "info")[0])
         self.assertEqual(list(at.dataframe[0].value["Day"]), ["Wed"])  # the fixture's meeting, not Monday
         self.assertEqual(self.scalar("SELECT COUNT(*) FROM Class_Meeting"), 1)
 
     def test_add_class_errors_are_friendly(self):
-        at = self.open("pages/2_Schedule_and_profile.py", student_id=self.pilot())
+        at = self.open("views/classes.py", student_id=self.pilot())
         self.add_class(at, "CS 3200", [], time(9, 0), time(9, 50))
         self.assertEqual(texts(at, "error"), ["Pick at least one day."])
         self.add_class(at, "CS 3200", [2], time(9, 50), time(9, 0))
         self.assertEqual(texts(at, "error"), ["End time must be after start time."])
         self.assertEqual(self.scalar("SELECT COUNT(*) FROM Course WHERE code = 'CS 3200'"), 0)
 
-    def test_add_quiz_and_upcoming_assessments_first(self):
+    def test_add_exam_and_upcoming_exams_first(self):
         conn = db.connect(TEST_DB)
         cur = conn.cursor()
         for title, starts in (("Quiz 1", datetime(2026, 10, 1, 9)), ("Midterm", datetime(2026, 10, 8, 9))):
@@ -311,54 +314,51 @@ class AppWalkthroughTest(DatabaseTest):
                         " VALUES (%s, 'exam', %s, %s, 100)", (self.section_id, title, starts))
         conn.commit()
         conn.close()
-        at = self.open("pages/2_Schedule_and_profile.py")
-        widget(at, "selectbox", "Type").set_value("quiz")
-        widget(at, "text_input", "Title (optional)").set_value("Quiz 3")
+        at = self.open("views/classes.py")
+        self.assertFalse([s for s in at.selectbox if s.label == "Type"])  # exams only
+        widget(at, "text_input", "Title (optional)").set_value("Final")
         widget(at, "datetime_input", "Starts").set_value(datetime(2026, 10, 22, 9, 0))
-        click(at, "Add assessment")
-        self.assertIn("Quiz 3 (quiz)", texts(at, "success")[0])
-        self.assertEqual(self.scalar("SELECT assessment_type FROM Assessment WHERE title = 'Quiz 3'"), "quiz")
+        click(at, "Add exam")
+        self.assertIn("Added DEMO 1000 Final on Thu 2026-10-22 9:00 AM", texts(at, "success")[0])
+        self.assertEqual(self.scalar("SELECT assessment_type FROM Assessment WHERE title = 'Final'"), "exam")
         table = at.dataframe[-1].value
         self.assertEqual(list(zip(table["When"], table["Title"])),
-                         [("Upcoming", "Quiz 3"), ("Past", "Midterm"), ("Past", "Quiz 1")])
+                         [("Upcoming", "Final"), ("Past", "Midterm"), ("Past", "Quiz 1")])
 
     def test_today_without_classes(self):
         at = self.open(student_id=self.pilot())
+        self.assertEqual(texts(at, "title"), ["Your classes"])  # no classes: opens on step 2
+        self.go(at, "views/today.py")
         self.assertIn("No classes yet", texts(at, "info")[0])
         self.assertFalse([t for t in texts(at, "info") if "Free morning" in t])
         self.assertIn("Add your classes", links(at))
         self.assertFalse(buttons(at, "Save tonight's plan"))
 
-    def test_daily_log_saved_summary_and_next_loggable_date(self):
-        at = self.open("pages/3_Daily_log.py", day=date(2026, 10, 19))  # the fixture logged this morning
+    def test_sleep_diary_asks_about_last_night(self):
+        at = self.open("views/sleep_diary.py", day=date(2026, 10, 19))  # the fixture logged this morning
         self.assertIn("Morning of Mon 2026-10-19 is saved", texts(at, "info")[0])
         self.assertFalse(buttons(at, "Save morning diary"))
-        for day in (DEMO_DATE, date(2026, 10, 25)):  # the day after the latest log, even when viewing later
-            at.date_input(key="_demo_date").set_value(day).run()
-            self.assertIn("Latest morning logged: Mon 2026-10-19.", texts(at, "caption")[0])
-            self.assertEqual(widget(at, "datetime_input", "Woke up").value, datetime(2026, 10, 20, 7, 0))
-        at.date_input(key="_demo_date").set_value(date(2026, 10, 17)).run()  # before the latest log
+        at.date_input(key="demo_date").set_value(DEMO_DATE).run()  # the next morning: no gap
+        self.assertEqual(widget(at, "datetime_input", "Woke up").value, datetime(2026, 10, 20, 7, 0))
+        self.assertFalse([t for t in texts(at, "info") if "last logged morning" in t])
+        at.date_input(key="demo_date").set_value(date(2026, 10, 25)).run()  # days missed: say how to fill them
+        self.assertEqual(widget(at, "datetime_input", "Woke up").value, datetime(2026, 10, 25, 7, 0))
+        self.assertIn("Your last logged morning is Mon 2026-10-19", texts(at, "info")[0])
+        at.date_input(key="demo_date").set_value(date(2026, 10, 17)).run()  # before the latest log
         self.assertIn("can't be added now", texts(at, "info")[0])
         self.assertFalse(buttons(at, "Save morning diary"))
 
     def test_catch_up_three_short_nights_gives_one_alert(self):
         student_id = self.pilot()
-        at = self.open("pages/3_Daily_log.py", student_id=student_id)
-        self.assertIn("No mornings logged yet.", texts(at, "caption")[0])
-        self.assertEqual(widget(at, "datetime_input", "Woke up").value, datetime(2026, 10, 20, 7, 0))
-        widget(at, "datetime_input", "Went to bed").set_value(datetime(2026, 10, 17, 23, 0))
-        widget(at, "datetime_input", "Woke up").set_value(datetime(2026, 10, 18, 7, 0))
-        for wake in (date(2026, 10, 18), date(2026, 10, 19), date(2026, 10, 20)):
+        at = self.open("views/sleep_diary.py", student_id=student_id)
+        for wake in (date(2026, 10, 18), date(2026, 10, 19), date(2026, 10, 20)):  # one missed morning at a time
+            at.date_input(key="demo_date").set_value(wake).run()
             widget(at, "number_input", "Minutes to fall asleep").set_value(150)  # 480 in bed - 150 = 330, short
             click(at, "Save morning diary")
             self.assertIn(f"Saved {wake:%a %Y-%m-%d}: **330 minutes asleep", texts(at, "success")[0])
-            if wake < DEMO_DATE:  # the form moves on to the next date by itself
-                self.assertEqual(widget(at, "datetime_input", "Woke up").value,
-                                 datetime.combine(wake + timedelta(days=1), time(7, 0)))
         self.assertIn(NEU_URL, texts(at, "warning")[0])
         self.assertFalse(buttons(at, "Save morning diary"))
         self.assertEqual(self.scalar("SELECT COUNT(*) FROM Alert WHERE student_id = %s", (student_id,)), 1)
-
 
 if __name__ == "__main__":
     unittest.main()
