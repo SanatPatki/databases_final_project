@@ -16,6 +16,8 @@ conn = db.connect()
 student_id = ui.current_student(conn)
 home = "profile" if student_id is None else "today" if ui.enrolled(conn, student_id) else "classes"
 conn.close()  # before any page runs: an open read snapshot would block DROP DATABASE (reset_demo.py, the tests)
+# After Switch profile the sidebar would stay open and empty; collapse it until there is a profile again.
+st.set_page_config(initial_sidebar_state="collapsed" if student_id is None else "auto")
 
 
 def page(name, title, icon):
