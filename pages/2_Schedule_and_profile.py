@@ -3,7 +3,6 @@ add them."""
 from datetime import date, datetime, time, timedelta
 
 import mysql.connector
-import pandas as pd
 import streamlit as st
 
 import db
@@ -14,7 +13,7 @@ st.title("Schedule and profile")
 
 conn = db.connect()
 student_id, demo_date = ui.sidebar(conn)
-(student,) = ui.rows(conn, "SELECT pseudonym, dob, chronotype, target_min FROM Student WHERE student_id = %s",
+(student,) = db.rows(conn, "SELECT pseudonym, dob, chronotype, target_min FROM Student WHERE student_id = %s",
                      (student_id,))
 DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]  # ISO weekday d is DAYS[d - 1]
 # The checklist and the schedule tables sit above the forms but are filled in at the end of the script,
@@ -29,21 +28,15 @@ if g:
     st.caption(f"Age {age} on {ui.fmt_day(demo_date)}: guideline {ui.band(g)} "
                f"([{g['source_name']}]({g['source_url']})).")
 with st.form("profile", enter_to_submit=False):
-    pseudonym = st.text_input("Pseudonym (never a real name)", student["pseudonym"], max_chars=50)
-    dob = st.date_input("Date of birth", student["dob"], min_value=date(1950, 1, 1), max_value=demo_date)
-    chronotypes = ["early", "neutral", "night_owl"]
-    chronotype = st.selectbox("Chronotype", chronotypes, index=chronotypes.index(student["chronotype"]))
-    target_min = ui.target_input(student["target_min"])
+    pseudonym, dob, chronotype, target_min = ui.profile_inputs(student, demo_date)
     if st.form_submit_button("Save profile"):
-        if not pseudonym.strip():
-            st.error("Pseudonym can't be empty.")
-        elif problem := ui.target_problem(conn, dob, target_min, demo_date):
+        if problem := ui.profile_problem(conn, pseudonym, dob, target_min, demo_date):
             st.error(problem)
         else:
             try:
                 with db.transaction(conn) as cur:
                     cur.execute("UPDATE Student SET pseudonym = %s, dob = %s, chronotype = %s, target_min = %s"
-                                " WHERE student_id = %s", (pseudonym.strip(), dob, chronotype, target_min, student_id))
+                                " WHERE student_id = %s", (pseudonym, dob, chronotype, target_min, student_id))
                 st.success("Profile saved.")
             except mysql.connector.Error as e:
                 st.error(ui.explain(e, duplicate="That pseudonym is already taken."))
@@ -93,7 +86,7 @@ def section_name(s):
     return f"{s['code']}-{s['section_code']} {s['title']} ({s['semester']})"
 
 
-others = ui.rows(conn,
+others = db.rows(conn,
                  "SELECT se.section_id, co.code, co.title, se.semester, se.section_code"
                  " FROM Section se JOIN Course co ON co.course_id = se.course_id"
                  " WHERE se.section_id NOT IN (SELECT section_id FROM Enrollment WHERE student_id = %s)"
@@ -108,11 +101,7 @@ if others:
         ui.leave(conn)
 
 # ---------------------------------------------------------------- add an assessment
-enrolled = ui.rows(conn,
-                   "SELECT se.section_id, co.code, co.title, se.semester, se.section_code"
-                   " FROM Enrollment e JOIN Section se ON se.section_id = e.section_id"
-                   " JOIN Course co ON co.course_id = se.course_id WHERE e.student_id = %s ORDER BY co.code",
-                   (student_id,))
+enrolled = ui.enrolled(conn, student_id)
 st.subheader("Add an assessment")
 if not enrolled:
     st.caption("Add a class first.")
@@ -148,23 +137,23 @@ with schedule:
         st.caption("No classes yet.")
 
     st.markdown("**Weekly meetings**")
-    meetings = ui.rows(conn,
+    meetings = db.rows(conn,
                        "SELECT co.code, se.section_code, cm.weekday, cm.start_time, cm.end_time, cm.first_date,"
                        " cm.last_date FROM Enrollment e JOIN Class_Meeting cm ON cm.section_id = e.section_id"
                        " JOIN Section se ON se.section_id = e.section_id JOIN Course co ON co.course_id = se.course_id"
                        " WHERE e.student_id = %s ORDER BY cm.weekday, cm.start_time", (student_id,))
     if meetings:
-        st.dataframe(pd.DataFrame([{
+        st.dataframe([{
             "Section": f"{m['code']}-{m['section_code']}", "Day": DAYS[m["weekday"] - 1],
             # TIME columns arrive as timedelta
             "Starts": ui.fmt_time(datetime.min + m["start_time"]), "Ends": ui.fmt_time(datetime.min + m["end_time"]),
             "From": ui.fmt_day(m["first_date"]), "Until": ui.fmt_day(m["last_date"]),
-        } for m in meetings]), hide_index=True)
+        } for m in meetings], hide_index=True)
     else:
         st.caption("No weekly meetings.")
 
     st.markdown("**Assessments**")
-    assessments = ui.rows(conn,
+    assessments = db.rows(conn,
                           "SELECT co.code, se.section_code, a.assessment_type, a.title, a.starts_at, a.points_possible"
                           " FROM Enrollment e JOIN Assessment a ON a.section_id = e.section_id"
                           " JOIN Section se ON se.section_id = e.section_id JOIN Course co ON co.course_id = se.course_id"
@@ -172,10 +161,10 @@ with schedule:
     upcoming = [a for a in assessments if a["starts_at"].date() >= demo_date]
     past = [a for a in reversed(assessments) if a["starts_at"].date() < demo_date]  # most recent first
     if assessments:
-        st.dataframe(pd.DataFrame([{
+        st.dataframe([{
             "When": when, "Section": f"{a['code']}-{a['section_code']}", "Type": a["assessment_type"],
             "Title": a["title"], "Starts": ui.fmt_dt(a["starts_at"]), "Points": float(a["points_possible"]),
-        } for when, group in (("Upcoming", upcoming), ("Past", past)) for a in group]), hide_index=True)
+        } for when, group in (("Upcoming", upcoming), ("Past", past)) for a in group], hide_index=True)
     else:
         st.caption("No assessments.")
 

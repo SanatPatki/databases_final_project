@@ -34,13 +34,13 @@ simulated results show that the queries detect planted patterns, not findings ab
 
 ## Pattern sanity checks
 
-Ad-hoc SQL in `sanity_checks()` (the official Q1-Q6 queries live in `queries/`).
+The official Q1-Q6 queries (`queries/`) with their default parameters, as `sanity_checks()` runs them.
 
-| Query | Check | Result | Direction holds |
-|---|---|---|---|
-| Q1 | slope of score − own mean exam % (pct pts per hour of sleep): 7-night mean vs exam morning; raw sleep, then sleep centred within student | raw 2.19 vs 0.42; within 6.25 vs 0.90 (936 exams, 100 students) | yes |
-| Q2 | student-weeks below target: night owls with pre-9 AM class (18 students) vs others | 88% of 202 vs 59% of 954 | yes |
-| Q3 | mean latency, late-use vs earlier-only nights (paired within students) | 27.0 vs 16.5 min, +10.5 min (100 students; 100 also have no-drink nights) | yes |
-| Q4 | heavy vs lighter weeks: mean sleep (min), stress, exam worry | 432 vs 471; 3.71 vs 2.51; 3.45 vs 2.05 | yes |
-| Q5 | student-weeks: corr(bedtime SD, mean quality); quality in regular vs irregular half | r = -0.39; 3.81 vs 3.45 (1156 weeks) | yes |
-| Q6 | students with >= 3 matched dates in some 7-day window | 19 | yes |
+| Query | Result | Direction holds |
+|---|---|---|
+| Q1 | On 936 exams from 100 students, each extra hour of 7-night mean sleep went with +2.2 points versus the student's own average, compared with +0.4 points per hour of exam-morning sleep. | yes |
+| Q2 | 78% of 18 night owls with a pre-9 AM class averaged below their sleep target that week, versus 68% of 79 other students. | yes |
+| Q3 | Across 100 students with both kinds of nights, late-caffeine nights took 10.4 minutes longer to fall asleep on average (26.9 vs 16.5 min). | yes |
+| Q4 | Heavy weeks (398 student-weeks) averaged 7h 12m of sleep with stress 3.7/5 and worry 3.5/5, versus 7h 51m, 2.5/5 and 2.0/5 in 768 lighter weeks. | yes |
+| Q5 | The most regular student-weeks (bedtime SD about 18 min) averaged sleep quality 3.89/5, versus 3.35/5 for the least regular (about 79 min). | yes |
+| Q6 | 4 of 93 students who logged sleep in this window had repeated short nights followed by a high-stress or high-worry evening; short nights without an evening diary count as unknown, not as matches. | yes |

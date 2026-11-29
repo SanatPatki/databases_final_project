@@ -66,9 +66,9 @@ class SeedTest(unittest.TestCase):
                                      " AND r.student_id = e.student_id WHERE r.result_id IS NULL"), 0)
 
     def test_planted_patterns_hold(self):
-        for query, what, result, ok in seed_simulated.sanity_checks(self.conn):
+        for query, result, ok in seed_simulated.sanity_checks(self.conn):
             with self.subTest(query=query):
-                self.assertTrue(ok, f"{what}: {result}")
+                self.assertTrue(ok, result)
 
 
 if __name__ == "__main__":

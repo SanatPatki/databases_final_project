@@ -16,21 +16,13 @@ today = date.today()
 st.subheader("Create your profile")
 st.caption("No password: your profile is just a pseudonym and a few facts that set your sleep target.")
 with st.form("new_profile", enter_to_submit=False):
-    pseudonym = st.text_input("Pseudonym (never a real name)", max_chars=50)
-    dob = st.date_input("Date of birth", None, min_value=date(1950, 1, 1), max_value=today)
-    chronotypes = ["early", "neutral", "night_owl"]
-    chronotype = st.selectbox("Chronotype", chronotypes, index=chronotypes.index("neutral"))
-    target_min = ui.target_input()
+    pseudonym, dob, chronotype, target_min = ui.profile_inputs({}, today)
     if st.form_submit_button("Create profile", type="primary"):
-        if not pseudonym.strip():
-            st.error("Pseudonym can't be empty.")
-        elif dob is None:
-            st.error("Enter your date of birth.")
-        elif problem := ui.target_problem(conn, dob, target_min, today):
+        if problem := ui.profile_problem(conn, pseudonym, dob, target_min, today):
             st.error(problem)
         else:
             try:
-                student_id = db.create_student(conn, pseudonym.strip(), dob, chronotype, target_min)
+                student_id = db.create_student(conn, pseudonym, dob, chronotype, target_min)
             except mysql.connector.Error as e:
                 st.error(ui.explain(e, duplicate="That pseudonym is already taken."))
             else:

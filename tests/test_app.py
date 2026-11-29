@@ -17,6 +17,7 @@ sys.path.insert(0, str(ROOT))
 from streamlit.testing.v1 import AppTest  # noqa: E402
 
 import db  # noqa: E402
+from tests.dbcase import DatabaseTest  # noqa: E402
 from scripts import demo_fixture  # noqa: E402
 
 NEU_URL = "https://healthandwellness.northeastern.edu/findnortheastern/"
@@ -49,26 +50,12 @@ def texts(at, kind):
     return [e.value for e in getattr(at, kind)]
 
 
-class AppWalkthroughTest(unittest.TestCase):
-    @classmethod
-    def tearDownClass(cls):
-        conn = db.connect("mysql")
-        conn.cursor().execute(f"DROP DATABASE IF EXISTS `{TEST_DB}`")
-        conn.close()
+class AppWalkthroughTest(DatabaseTest):
+    TEST_DB = TEST_DB
 
     def setUp(self):
-        db.build(TEST_DB, drop=True)
-        conn = db.connect(TEST_DB)
-        self.student_id, self.section_id = demo_fixture.load(conn)
-        conn.close()
-
-    def scalar(self, sql, params=()):
-        conn = db.connect(TEST_DB)
-        cur = conn.cursor()
-        cur.execute(sql, params)
-        (value,) = cur.fetchone()
-        conn.close()
-        return value
+        super().setUp()
+        self.student_id, self.section_id = demo_fixture.load(self.conn)
 
     def counts(self):
         return tuple(self.scalar(f"SELECT COUNT(*) FROM {t}") for t in ("Checkin", "Morning_Checkin", "Alert"))

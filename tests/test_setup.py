@@ -13,35 +13,20 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import mysql.connector  # noqa: E402
 
 import db  # noqa: E402
+from tests.dbcase import DatabaseTest  # noqa: E402
 from scripts import demo_fixture  # noqa: E402
 
 TEST_DB = "rested_test_setup"
 FALL = ("Fall 2026", date(2026, 9, 8), date(2026, 12, 10))  # semester, first_date, last_date
 
 
-class SemesterSetupTest(unittest.TestCase):
-    @classmethod
-    def tearDownClass(cls):
-        conn = db.connect("mysql")
-        conn.cursor().execute(f"DROP DATABASE IF EXISTS `{TEST_DB}`")
-        conn.close()
+class SemesterSetupTest(DatabaseTest):
+    TEST_DB = TEST_DB
 
     def setUp(self):
-        db.build(TEST_DB, drop=True)
-        self.conn = db.connect(TEST_DB)
+        super().setUp()
         self.demo_id, self.demo_section = demo_fixture.load(self.conn)
         self.student_id = db.create_student(self.conn, "Avery", date(2005, 5, 5), "night_owl", 450)
-
-    def tearDown(self):
-        self.conn.close()
-
-    def scalar(self, sql, params=()):
-        self.conn.commit()  # end any open snapshot so we read the latest committed state
-        cur = self.conn.cursor()
-        cur.execute(sql, params)
-        (value,) = cur.fetchone()
-        cur.close()
-        return value
 
     def counts(self):
         return tuple(self.scalar(f"SELECT COUNT(*) FROM {t}") for t in ("Course", "Section", "Class_Meeting", "Enrollment"))

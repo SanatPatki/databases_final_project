@@ -1,25 +1,19 @@
-"""Shared bits for the Streamlit pages: sidebar (student + day), profile checks, read helper, formatting,
+"""Shared bits for the Streamlit pages: sidebar (student + day), profile form and checks, shared reads, formatting,
 friendly DB errors."""
 from datetime import date, datetime, time, timedelta
 
 import streamlit as st
 
+import db
+
 DEMO_STUDENT = "Demo Student"
 GET_STARTED = "pages/1_Get_started.py"
-
-
-def rows(conn, sql, params=()):
-    cur = conn.cursor(dictionary=True)
-    cur.execute(sql, params)
-    out = cur.fetchall()
-    cur.close()
-    return out
 
 
 def profiles(conn):
     """{student_id: pseudonym} a visitor can pick: real (pilot) profiles plus the seeded demo student.
     The other simulated students exist only as the Insights cohort."""
-    return {r["student_id"]: r["pseudonym"] for r in rows(
+    return {r["student_id"]: r["pseudonym"] for r in db.rows(
         conn, "SELECT student_id, pseudonym FROM Student WHERE data_source = 'pilot' OR pseudonym = %s"
               " ORDER BY pseudonym", (DEMO_STUDENT,))}
 
@@ -63,7 +57,7 @@ def age_on(dob, day):
 
 def guideline(conn, age):
     """The Sleep_Guideline row covering `age`, or None."""
-    found = rows(conn, "SELECT * FROM Sleep_Guideline WHERE %s BETWEEN min_age AND max_age", (age,))
+    found = db.rows(conn, "SELECT * FROM Sleep_Guideline WHERE %s BETWEEN min_age AND max_age", (age,))
     return found[0] if found else None
 
 
@@ -72,13 +66,24 @@ def band(g):
         else f"{fmt_hours(g['min_minutes'])} hours or more"
 
 
-def target_input(target_min=480):
-    """The sleep-target input, entered in hours; returns whole minutes, the unit Student.target_min stores."""
-    return round(st.number_input("Sleep target (hours)", 4.0, 12.0, target_min / 60, step=0.25) * 60)
+def profile_inputs(student, max_dob):
+    """The profile inputs, prefilled from `student` (a Student row, or {} for a new profile); call inside a form.
+    Returns (pseudonym, dob, chronotype, target_min). The target is entered in hours and returned in whole minutes,
+    the unit Student.target_min stores."""
+    pseudonym = st.text_input("Pseudonym (never a real name)", student.get("pseudonym", ""), max_chars=50)
+    dob = st.date_input("Date of birth", student.get("dob"), min_value=date(1950, 1, 1), max_value=max_dob)
+    chronotypes = ["early", "neutral", "night_owl"]
+    chronotype = st.selectbox("Chronotype", chronotypes, index=chronotypes.index(student.get("chronotype", "neutral")))
+    hours = st.number_input("Sleep target (hours)", 4.0, 12.0, student.get("target_min", 480) / 60, step=0.25)
+    return pseudonym.strip(), dob, chronotype, round(hours * 60)
 
 
-def target_problem(conn, dob, target_min, day):
-    """Why a sleep target is not allowed for someone born on `dob`, judged on `day`, or None if it is fine."""
+def profile_problem(conn, pseudonym, dob, target_min, day):
+    """Why the profile from profile_inputs can't be saved, judged on `day`, or None if it is fine."""
+    if not pseudonym:
+        return "Pseudonym can't be empty."
+    if dob is None:
+        return "Enter your date of birth."
     age = age_on(dob, day)
     g = guideline(conn, age)
     if g is None:
@@ -87,6 +92,23 @@ def target_problem(conn, dob, target_min, day):
         return (f"A {fmt_hours(target_min)}-hour target is outside the guideline for age {age}: {band(g)} "
                 f"({g['source_name']}).")
     return None
+
+
+def enrolled(conn, student_id):
+    """The student's sections, by course code."""
+    return db.rows(conn, "SELECT se.section_id, co.code, co.title, se.semester, se.section_code"
+                         " FROM Enrollment e JOIN Section se ON se.section_id = e.section_id"
+                         " JOIN Course co ON co.course_id = se.course_id WHERE e.student_id = %s ORDER BY co.code",
+                   (student_id,))
+
+
+def latest_alert(conn, student_id, day):
+    """The student's latest Alert on or before `day`, with its rule name and campus resource, or None."""
+    found = db.rows(conn, "SELECT a.wake_date, r.name AS rule_name, cr.name, cr.description, cr.url"
+                          " FROM Alert a JOIN Alert_Rule r ON r.alert_rule_id = a.alert_rule_id"
+                          " JOIN Campus_Resource cr ON cr.resource_id = r.resource_id WHERE a.student_id = %s"
+                          " AND a.wake_date <= %s ORDER BY a.wake_date DESC, a.alert_id DESC LIMIT 1", (student_id, day))
+    return found[0] if found else None
 
 
 def evening_time(log_date, t):
