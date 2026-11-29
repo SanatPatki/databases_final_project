@@ -1,4 +1,4 @@
-"""Rested | Daily log: morning diary, evening diary with study time, and a +1 beverage button."""
+"""Rested | Sleep diary: last night's sleep (morning), how the day went (evening) with study time, and caffeine."""
 from datetime import datetime, time, timedelta
 
 import mysql.connector
@@ -7,11 +7,10 @@ import streamlit as st
 import db
 import ui
 
-st.set_page_config(page_title="Rested | Daily log")
-st.title("Daily log")
+st.title("Sleep diary")
 
 conn = db.connect()
-student_id, demo_date = ui.sidebar(conn)
+student_id, demo_date = st.session_state["student_id"], st.session_state["demo_date"]
 
 # ---------------------------------------------------------------- morning
 st.subheader("Morning: last night's sleep")
@@ -43,14 +42,17 @@ elif latest and latest > demo_date:
     st.info(f"Mornings go in date order and you've logged up to {ui.fmt_day(latest)}, "
             f"so {ui.fmt_day(demo_date)} can't be added now.")
 else:
-    # Mornings must arrive in date order, so offer the day after the latest one (catch-up), up to the viewed day.
-    next_date = latest + timedelta(days=1) if latest else demo_date
-    st.caption((f"Latest morning logged: {ui.fmt_day(latest)}. " if latest else "No mornings logged yet. ")
-               + "Mornings are logged under the wake date, in date order, and can't be edited once saved.")
+    if latest and latest < demo_date - timedelta(days=1):
+        # Mornings must arrive in date order (trigger), so once this one is saved the gap can't be filled.
+        st.info(f"Your last logged morning is {ui.fmt_day(latest)}. To fill in the mornings since, pick each one "
+                "under **Another day** in the sidebar before saving this one; mornings go in date order.")
+    st.caption("Logged under the date you woke up. Saved diaries can't be edited.")
     with st.form("morning", enter_to_submit=False):
         c1, c2 = st.columns(2)
-        bed = c1.datetime_input("Went to bed", datetime.combine(next_date - timedelta(days=1), time(23, 0)), step=300)
-        wake = c2.datetime_input("Woke up", datetime.combine(next_date, time(7, 0)), step=300)
+        bed = c1.datetime_input("Went to bed", datetime.combine(demo_date - timedelta(days=1), time(23, 0)), step=300,
+                                format=ui.DATE_FORMAT)
+        wake = c2.datetime_input("Woke up", datetime.combine(demo_date, time(7, 0)), step=300,
+                                 format=ui.DATE_FORMAT)
         c1, c2, c3 = st.columns(3)
         latency = c1.number_input("Minutes to fall asleep", 0, 240, 15)
         awakenings = c2.number_input("Times woken up", 0, 30, 0)
@@ -93,7 +95,7 @@ if evening:
             + (f"; last meal {ui.fmt_dt(ev['last_meal_time'])}." if ev["last_meal_time"] else "."))
 else:
     with st.form("evening", enter_to_submit=False):
-        log_date = st.date_input("Evening of", demo_date)
+        log_date = st.date_input("Evening of", demo_date, format=ui.DATE_FORMAT)
         c1, c2, c3 = st.columns(3)
         stress = c1.slider("Stress (1 = none, 5 = very high)", 1, 5, 3)
         mood = c2.slider("Mood (1 = very low, 5 = very good)", 1, 5, 3)
@@ -123,7 +125,7 @@ with st.form("beverage", enter_to_submit=False):
     c1, c2 = st.columns(2)
     drink = c1.selectbox("Beverage", beverages,
                          format_func=lambda b: f"{b['name']}, {b['serving_desc']} ({b['caffeine_mg_per_serving']} mg)")
-    drank_at = c2.datetime_input("Drank at", datetime.combine(demo_date, time(14, 0)), step=300)
+    drank_at = c2.datetime_input("Drank at", datetime.combine(demo_date, time(14, 0)), step=300, format=ui.DATE_FORMAT)
     if st.form_submit_button("+1 beverage"):
         try:
             with db.transaction(conn) as cur:

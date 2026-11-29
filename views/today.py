@@ -6,26 +6,24 @@ import streamlit as st
 import db
 import ui
 
-st.set_page_config(page_title="Rested | Today")
-st.title("Today")
+st.title("Tonight's plan")
 
 conn = db.connect()  # one connection per rerun, so every refresh reads the latest committed rows
-student_id, demo_date = ui.sidebar(conn)
+student_id, demo_date = st.session_state["student_id"], st.session_state["demo_date"]
 tomorrow = demo_date + timedelta(days=1)
 
 # ---------------------------------------------------------------- tonight's plan
-st.subheader("Tonight's plan")
 nxt = db.next_commitment(conn, student_id, demo_date)
 has_classes = ui.enrolled(conn, student_id)
 if not has_classes:
     commitment_at = preferred_wake = None
     st.info("No classes yet. Tonight's plan works back from tomorrow's first class or exam.")
-    st.page_link("pages/2_Schedule_and_profile.py", label="Add your classes")
+    st.page_link("views/classes.py", label="Add your classes", icon=":material/arrow_forward:")
 elif nxt:
     commitment_at, preferred_wake = nxt["commitment_at"], None
 else:
     commitment_at = None
-    st.info(f"Free morning: no class or assessment on {ui.fmt_day(tomorrow)}.")
+    st.info(f"Free morning: no class or exam on {ui.fmt_day(tomorrow)}.")
     wake_t = st.time_input("Preferred wake time", value=None, step=300)
     preferred_wake = datetime.combine(tomorrow, wake_t) if wake_t else None
 
@@ -97,7 +95,8 @@ if nights:
     c1.metric("Observed shortfall", f"{ui.fmt_min(sum(n['shortfall_min'] for n in nights.values()))} below target")
     c2.metric("Logged nights", f"{len(nights)} of 7")
 else:
-    st.page_link("pages/3_Daily_log.py", label="No nights logged this week yet. Log last night's sleep in Daily log")
+    st.page_link("views/sleep_diary.py", label="No nights logged this week yet. Log last night's sleep",
+                 icon=":material/arrow_forward:")
 
 # ---------------------------------------------------------------- latest alert
 a = ui.latest_alert(conn, student_id, demo_date)
