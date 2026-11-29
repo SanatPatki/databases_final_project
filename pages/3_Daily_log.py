@@ -2,7 +2,6 @@
 from datetime import datetime, time, timedelta
 
 import mysql.connector
-import pandas as pd
 import streamlit as st
 
 import db
@@ -20,20 +19,18 @@ ss = st.session_state
 # A save reruns the page so the form moves on to the next date; the result is shown on that rerun.
 just_saved = ss.pop("morning_saved", None)
 if just_saved:
-    (n,) = ui.rows(conn, "SELECT log_date, in_bed_min, sleep_min, shortfall_min, latency_min + awake_min AS awake"
+    (n,) = db.rows(conn, "SELECT log_date, in_bed_min, sleep_min, shortfall_min, latency_min + awake_min AS awake"
                          " FROM v_nightly_sleep WHERE checkin_id = %s", (just_saved,))
     st.success(f"Saved {ui.fmt_day(n['log_date'])}: **{n['sleep_min']} minutes asleep "
                f"({ui.fmt_min(n['sleep_min'])})**: {n['in_bed_min']} in bed minus {n['awake']} awake. "
                f"{ui.fmt_min(n['shortfall_min'])} below target.")
-    for a in ui.rows(conn, "SELECT cr.name, cr.url FROM Alert a"
-                           " JOIN Alert_Rule r ON r.alert_rule_id = a.alert_rule_id"
-                           " JOIN Campus_Resource cr ON cr.resource_id = r.resource_id"
-                           " WHERE a.student_id = %s AND a.wake_date = %s", (student_id, n["log_date"])):
+    a = ui.latest_alert(conn, student_id, n["log_date"])
+    if a and a["wake_date"] == n["log_date"]:
         st.warning(f"That's several short nights in a row. Support is available: [{a['name']}]({a['url']}).")
 
-saved = ui.rows(conn, "SELECT checkin_id, bed_time, wake_time, sleep_min, quality FROM v_nightly_sleep"
+saved = db.rows(conn, "SELECT checkin_id, bed_time, wake_time, sleep_min, quality FROM v_nightly_sleep"
                       " WHERE student_id = %s AND log_date = %s", (student_id, demo_date))
-(latest,) = ui.rows(conn, "SELECT MAX(log_date) AS d FROM Checkin WHERE student_id = %s AND kind = 'morning'",
+(latest,) = db.rows(conn, "SELECT MAX(log_date) AS d FROM Checkin WHERE student_id = %s AND kind = 'morning'",
                     (student_id,))
 latest = latest["d"]
 if saved:
@@ -70,23 +67,21 @@ else:
             else:
                 ui.leave(conn)
 
-recent = ui.rows(conn, "SELECT log_date, bed_time, wake_time, sleep_min, quality FROM v_nightly_sleep"
+recent = db.rows(conn, "SELECT log_date, bed_time, wake_time, sleep_min, quality FROM v_nightly_sleep"
                        " WHERE student_id = %s AND log_date <= %s ORDER BY log_date DESC LIMIT 7",
                  (student_id, demo_date))
 if recent:
-    st.dataframe(pd.DataFrame([{
+    st.dataframe([{
         "Wake date": ui.fmt_day(r["log_date"]), "Bed": ui.fmt_dt(r["bed_time"]), "Wake": ui.fmt_dt(r["wake_time"]),
         "Asleep": ui.fmt_min(r["sleep_min"]), "Quality": r["quality"],
-    } for r in recent]), hide_index=True)
+    } for r in recent], hide_index=True)
 
 # ---------------------------------------------------------------- evening
 st.subheader("Evening: how today went")
-sections = ui.rows(conn, "SELECT se.section_id, co.code, se.section_code FROM Enrollment e"
-                         " JOIN Section se ON se.section_id = e.section_id JOIN Course co ON co.course_id = se.course_id"
-                         " WHERE e.student_id = %s ORDER BY co.code", (student_id,))
+sections = ui.enrolled(conn, student_id)
 if msg := ss.pop("evening_saved", None):
     st.success(msg)
-evening = ui.rows(conn, "SELECT e.stress, e.mood, e.exam_worry, e.exercise_min, e.nap_min, e.last_meal_time,"
+evening = db.rows(conn, "SELECT e.stress, e.mood, e.exam_worry, e.exercise_min, e.nap_min, e.last_meal_time,"
                         " (SELECT COALESCE(SUM(minutes), 0) FROM Study_Log s WHERE s.checkin_id = c.checkin_id) AS study"
                         " FROM Checkin c JOIN Evening_Checkin e ON e.checkin_id = c.checkin_id"
                         " WHERE c.student_id = %s AND c.log_date = %s", (student_id, demo_date))
@@ -123,7 +118,7 @@ else:
 
 # ---------------------------------------------------------------- caffeine
 st.subheader("Caffeine")
-beverages = ui.rows(conn, "SELECT beverage_id, name, serving_desc, caffeine_mg_per_serving FROM Beverage ORDER BY name")
+beverages = db.rows(conn, "SELECT beverage_id, name, serving_desc, caffeine_mg_per_serving FROM Beverage ORDER BY name")
 with st.form("beverage", enter_to_submit=False):
     c1, c2 = st.columns(2)
     drink = c1.selectbox("Beverage", beverages,
@@ -138,13 +133,13 @@ with st.form("beverage", enter_to_submit=False):
         except mysql.connector.Error as e:
             st.error(ui.explain(e))
 
-drinks = ui.rows(conn, "SELECT cl.consumed_at, b.name, cl.servings * b.caffeine_mg_per_serving AS mg"
+drinks = db.rows(conn, "SELECT cl.consumed_at, b.name, cl.servings * b.caffeine_mg_per_serving AS mg"
                        " FROM Caffeine_Log cl JOIN Beverage b ON b.beverage_id = cl.beverage_id"
                        " WHERE cl.student_id = %s AND DATE(cl.consumed_at) = %s ORDER BY cl.consumed_at",
                  (student_id, demo_date))
 if drinks:
-    st.dataframe(pd.DataFrame([{"Time": ui.fmt_time(d["consumed_at"]), "Beverage": d["name"], "Caffeine (mg)": float(d["mg"])}
-                               for d in drinks]), hide_index=True)
+    st.dataframe([{"Time": ui.fmt_time(d["consumed_at"]), "Beverage": d["name"], "Caffeine (mg)": float(d["mg"])}
+                  for d in drinks], hide_index=True)
     st.caption(f"{ui.fmt_day(demo_date)}: {len(drinks)} drinks, {sum(float(d['mg']) for d in drinks):.0f} mg caffeine.")
 
 conn.close()

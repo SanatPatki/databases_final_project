@@ -21,6 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
+import analytics  # noqa: E402
 import db  # noqa: E402
 
 SEED = 3200
@@ -300,12 +301,11 @@ def simulate(rng, st, sections, mg):
 def drop_checkins(rng, students):
     for st in students:
         near = {d + timedelta(k) for d in st["assess_dates"] for k in (-1, 0, 1)}
-        st["morning_days"] = [d for d, n in st["nights"].items()
-                              if rng.random() >= MISS_BASE + MISS_AFTER_SHORT * (n["sleep"] < 360)
-                              + MISS_NEAR_EXAM * (d in near)]
-        st["evening_days"] = [d for d, n in st["nights"].items()
-                              if rng.random() >= MISS_BASE + MISS_AFTER_SHORT * (n["sleep"] < 360)
-                              + MISS_NEAR_EXAM * (d in near)]
+
+        def kept():  # one skip draw per date; called for mornings, then evenings
+            return [d for d, n in st["nights"].items()
+                    if rng.random() >= MISS_BASE + MISS_AFTER_SHORT * (n["sleep"] < 360) + MISS_NEAR_EXAM * (d in near)]
+        st["morning_days"], st["evening_days"] = kept(), kept()
         st["dropout"] = None
     for st in rng.sample(students, DROPOUT_STUDENTS):
         cut = SEM_START + timedelta(rng.randint(*DROPOUT_DAY_RANGE))
@@ -320,25 +320,20 @@ def drop_checkins(rng, students):
 def seed(conn, seed_value=SEED):
     """Generate and insert the semester in one transaction; returns summary stats."""
     rng = random.Random(seed_value)
-    cur = conn.cursor()
-    cur.execute("SELECT name, beverage_id, caffeine_mg_per_serving FROM Beverage")
-    bev = {name: (bid, float(mgv)) for name, bid, mgv in cur.fetchall()}
+    bev = {r["name"]: (r["beverage_id"], float(r["caffeine_mg_per_serving"]))
+           for r in db.rows(conn, "SELECT name, beverage_id, caffeine_mg_per_serving FROM Beverage")}
     mg = {name: v[1] for name, v in bev.items()}
 
     sections = make_schedule(rng)
+    difficulty = [rng.gauss(0, 4) for _ in COURSES]  # one per course, shared by its sections
     for sec in sections:
-        sec["difficulty"] = 0.0
-    for ci in range(len(COURSES)):  # one difficulty per course, shared by its sections
-        diff = rng.gauss(0, 4)
-        for sec in sections:
-            if sec["course"] == ci:
-                sec["difficulty"] = diff
+        sec["difficulty"] = difficulty[sec["course"]]
     students = make_students(rng, sections)
     for st in students:
         simulate(rng, st, sections, mg)
     drop_checkins(rng, students)
 
-    try:
+    with db.transaction(conn) as cur:
         course_ids = []
         for code, title in COURSES:
             cur.execute("INSERT INTO Course (code, title) VALUES (%s, %s)", (code, title))
@@ -395,12 +390,6 @@ def seed(conn, seed_value=SEED):
         cur.executemany("INSERT INTO Study_Log (checkin_id, section_id, minutes) VALUES (%s, %s, %s)", study)
         cur.executemany("INSERT INTO Caffeine_Log (student_id, beverage_id, consumed_at, servings) VALUES (%s, %s, %s, %s)",
                         caffeine)
-        conn.commit()
-    except BaseException:
-        conn.rollback()
-        raise
-    finally:
-        cur.close()
 
     possible = len(students) * len(DAYS) * 2
     skipped_only = sum(len(DAYS) * 2 - len(st["morning_days"]) - len(st["evening_days"])
@@ -414,138 +403,23 @@ def seed(conn, seed_value=SEED):
         sections=len(sections), early_sections=sum(sec["meetings"][0][1] < 9 * 60 for sec in sections))
 
 
-# ---------------------------------------------------------------- sanity checks (ad hoc, not the official Q1-Q6)
-
-WEEK = "log_date - INTERVAL WEEKDAY(log_date) DAY"
-
-
-def _rows(conn, sql):
-    cur = conn.cursor()
-    cur.execute(sql)
-    rows = cur.fetchall()
-    cur.close()
-    return rows
-
+# ---------------------------------------------------------------- sanity checks: the official Q1-Q6, default parameters
 
 def sanity_checks(conn):
-    """List of (query, what, result text, ok)."""
-    out = []
-
-    # Q1: within-student score deviation vs 7-night mean sleep and vs exam-morning sleep (hours).
-    rows = _rows(conn, """
-        SELECT ar.student_id, 100 * ar.points_earned / a.points_possible,
-               AVG(n.sleep_min), COUNT(n.checkin_id), MAX(CASE WHEN n.log_date = DATE(a.starts_at) THEN n.sleep_min END)
-        FROM Assessment_Result ar
-        JOIN Assessment a ON a.assessment_id = ar.assessment_id
-        JOIN Student s    ON s.student_id = ar.student_id AND s.data_source = 'simulated'
-        LEFT JOIN v_nightly_sleep n ON n.student_id = ar.student_id
-             AND n.log_date BETWEEN DATE(a.starts_at) - INTERVAL 6 DAY AND DATE(a.starts_at)
-        WHERE a.assessment_type = 'exam'
-        GROUP BY ar.result_id, ar.student_id, ar.points_earned, a.points_possible""")
-    elig = defaultdict(list)
-    for sid, pct, week, n, morning in rows:
-        if n >= 4 and morning is not None:
-            elig[sid].append((float(pct), float(week) / 60, morning / 60))
-    dev, wk, mo, wk_c, mo_c = [], [], [], [], []
-    for exams in elig.values():
-        if len(exams) >= 2:
-            mp, mw, mm = (statistics.mean(e[i] for e in exams) for i in range(3))
-            for p, w, m in exams:
-                dev.append(p - mp)
-                wk.append(w)
-                mo.append(m)
-                wk_c.append(w - mw)
-                mo_c.append(m - mm)
-    slope = lambda x: statistics.linear_regression(x, dev).slope  # noqa: E731
-    sw, sm, cw, cm = slope(wk), slope(mo), slope(wk_c), slope(mo_c)
-    out.append(("Q1", "slope of score − own mean exam % (pct pts per hour of sleep): 7-night mean vs exam morning;"
-                " raw sleep, then sleep centred within student",
-                f"raw {sw:.2f} vs {sm:.2f}; within {cw:.2f} vs {cm:.2f} ({len(dev)} exams, {sum(len(e) >= 2 for e in elig.values())} students)",
-                sw > sm > 0 and cw > cm > 0))
-
-    # Q2: share of student-weeks (>= 4 nights) with mean sleep below target.
-    owl_early = {sid for (sid,) in _rows(conn, """
-        SELECT DISTINCT s.student_id FROM Student s
-        JOIN Enrollment e ON e.student_id = s.student_id
-        JOIN Class_Meeting cm ON cm.section_id = e.section_id
-        WHERE s.data_source = 'simulated' AND s.chronotype = 'night_owl' AND cm.start_time < '09:00'""")}
-    grp = {True: [0, 0], False: [0, 0]}
-    for sid, below in _rows(conn, f"""
-        SELECT student_id, AVG(sleep_min) < MAX(target_min) FROM v_nightly_sleep
-        WHERE data_source = 'simulated' GROUP BY student_id, {WEEK} HAVING COUNT(*) >= 4"""):
-        g = grp[sid in owl_early]
-        g[0] += below
-        g[1] += 1
-    ra, rb = grp[True][0] / grp[True][1], grp[False][0] / grp[False][1]
-    out.append(("Q2", f"student-weeks below target: night owls with pre-9 AM class ({len(owl_early)} students) vs others",
-                f"{ra:.0%} of {grp[True][1]} vs {rb:.0%} of {grp[False][1]}", ra > rb))
-
-    # Q3: latency on late-caffeine nights vs earlier-only nights, paired within students.
-    per = defaultdict(lambda: defaultdict(list))
-    for sid, lat, n_drinks, n_late in _rows(conn, f"""
-        SELECT n.student_id, n.latency_min, COUNT(cl.caffeine_id),
-               COALESCE(SUM(cl.consumed_at >= TIMESTAMP(n.log_date - INTERVAL 1 DAY, '{LATE_CAFFEINE_FROM_HOUR}:00')), 0)
-        FROM v_nightly_sleep n
-        LEFT JOIN Caffeine_Log cl ON cl.student_id = n.student_id
-             AND cl.consumed_at >= TIMESTAMP(n.log_date - INTERVAL 1 DAY, '04:00') AND cl.consumed_at < n.bed_time
-        WHERE n.data_source = 'simulated'
-        GROUP BY n.checkin_id, n.student_id, n.latency_min"""):
-        per[sid]["late" if n_late else "early" if n_drinks else "none"].append(lat)
-    pairs = [(statistics.mean(c["late"]), statistics.mean(c["early"])) for c in per.values() if c["late"] and c["early"]]
-    diff = statistics.mean(a - b for a, b in pairs)
-    out.append(("Q3", "mean latency, late-use vs earlier-only nights (paired within students)",
-                f"{statistics.mean(a for a, _ in pairs):.1f} vs {statistics.mean(b for _, b in pairs):.1f} min,"
-                f" +{diff:.1f} min ({len(pairs)} students; {sum(1 for c in per.values() if c['none'])} also have no-drink nights)",
-                diff > 0))
-
-    # Q4: heavy (>= 2 enrolled assessments) vs lighter student-weeks.
-    load = {(sid, wk): n for sid, wk, n in _rows(conn, """
-        SELECT e.student_id, DATE(a.starts_at) - INTERVAL WEEKDAY(a.starts_at) DAY, COUNT(DISTINCT a.assessment_id)
-        FROM Enrollment e JOIN Assessment a ON a.section_id = e.section_id GROUP BY 1, 2""")}
-    sleep = _rows(conn, f"SELECT student_id, {WEEK}, AVG(sleep_min) FROM v_nightly_sleep"
-                        f" WHERE data_source = 'simulated' GROUP BY 1, 2")
-    eve = _rows(conn, f"""SELECT c.student_id, {WEEK.replace('log_date', 'c.log_date')}, AVG(e.stress), AVG(e.exam_worry)
-        FROM Checkin c JOIN Evening_Checkin e ON e.checkin_id = c.checkin_id
-        JOIN Student s ON s.student_id = c.student_id AND s.data_source = 'simulated' GROUP BY 1, 2""")
-    agg = {True: defaultdict(list), False: defaultdict(list)}
-    for sid, wk, v in sleep:
-        agg[load.get((sid, wk), 0) >= 2]["sleep"].append(float(v))
-    for sid, wk, s, w in eve:
-        h = load.get((sid, wk), 0) >= 2
-        agg[h]["stress"].append(float(s))
-        agg[h]["worry"].append(float(w))
-    m = {h: {k: statistics.mean(v) for k, v in agg[h].items()} for h in agg}
-    out.append(("Q4", "heavy vs lighter weeks: mean sleep (min), stress, exam worry",
-                f"{m[True]['sleep']:.0f} vs {m[False]['sleep']:.0f}; {m[True]['stress']:.2f} vs {m[False]['stress']:.2f};"
-                f" {m[True]['worry']:.2f} vs {m[False]['worry']:.2f}",
-                m[True]["sleep"] < m[False]["sleep"] and m[True]["stress"] > m[False]["stress"]
-                and m[True]["worry"] > m[False]["worry"]))
-
-    # Q5: weekly bedtime SD (minutes after the preceding noon) vs weekly mean quality.
-    rows = [(float(sd), float(q)) for sd, q in _rows(conn, f"""
-        SELECT STDDEV_SAMP(TIMESTAMPDIFF(MINUTE, TIMESTAMP(DATE(bed_time - INTERVAL 12 HOUR), '12:00'), bed_time)),
-               AVG(quality)
-        FROM v_nightly_sleep WHERE data_source = 'simulated'
-        GROUP BY student_id, {WEEK} HAVING COUNT(*) >= 4""")]
-    r = statistics.correlation([a for a, _ in rows], [b for _, b in rows])
-    rows.sort()
-    half = len(rows) // 2
-    lo, hi = statistics.mean(q for _, q in rows[:half]), statistics.mean(q for _, q in rows[half:])
-    out.append(("Q5", "student-weeks: corr(bedtime SD, mean quality); quality in regular vs irregular half",
-                f"r = {r:.2f}; {lo:.2f} vs {hi:.2f} ({len(rows)} weeks)", r < 0 and hi < lo))
-
-    # Q6: students with >= 3 wake dates in some 7-day window with < 6 h sleep and same-date stress or worry >= 4.
-    (n6,) = _rows(conn, """
-        WITH m AS (SELECT n.student_id, n.log_date FROM v_nightly_sleep n
-                   JOIN Checkin c ON c.student_id = n.student_id AND c.log_date = n.log_date AND c.kind = 'evening'
-                   JOIN Evening_Checkin e ON e.checkin_id = c.checkin_id
-                   WHERE n.data_source = 'simulated' AND n.sleep_min < 360 AND (e.stress >= 4 OR e.exam_worry >= 4))
-        SELECT COUNT(DISTINCT student_id) FROM (
-          SELECT a.student_id FROM m a JOIN m b ON b.student_id = a.student_id
-               AND b.log_date BETWEEN a.log_date - INTERVAL 6 DAY AND a.log_date
-          GROUP BY a.student_id, a.log_date HAVING COUNT(*) >= 3) x""")[0]
-    out.append(("Q6", "students with >= 3 matched dates in some 7-day window", f"{n6}", n6 >= 3))
-    return out
+    """List of (query, result sentence, ok): does each planted pattern show up in queries/q*.sql?"""
+    df = {qid: analytics.run(conn, qid) for qid in analytics.QUERIES}
+    first = {qid: d.iloc[0] for qid, d in df.items()}
+    last = {qid: d.iloc[-1] for qid, d in df.items()}
+    ok = {
+        "q1": first["q1"].slope_pp_per_hour > last["q1"].slope_pp_per_hour > 0,  # 7-night mean over exam morning
+        "q2": first["q2"].pct_below > last["q2"].pct_below,                      # owls with an early class
+        "q3": first["q3"].paired_diff_min > 0,                                   # late caffeine, longer latency
+        "q4": (first["q4"].mean_sleep_min < last["q4"].mean_sleep_min and first["q4"].mean_stress > last["q4"].mean_stress
+               and first["q4"].mean_exam_worry > last["q4"].mean_exam_worry),   # heavy weeks
+        "q5": first["q5"].mean_quality > last["q5"].mean_quality,                # regular bedtimes, better quality
+        "q6": first["q6"].students_listed > 0,
+    }
+    return [(qid.upper(), analytics.interpret(qid, df[qid], "simulated"), bool(ok[qid])) for qid in df]
 
 
 # ---------------------------------------------------------------- report
@@ -556,7 +430,7 @@ TABLES = ["Student", "Course", "Section", "Enrollment", "Class_Meeting", "Assess
 
 
 def report(conn, stats, checks):
-    counts = {t: _rows(conn, f"SELECT COUNT(*) FROM {t}")[0][0] for t in TABLES}
+    counts = {t: db.rows(conn, f"SELECT COUNT(*) AS n FROM {t}")[0]["n"] for t in TABLES}
     lines = [
         "# Simulated semester",
         "",
@@ -580,14 +454,14 @@ def report(conn, stats, checks):
         "",
         "## Pattern sanity checks",
         "",
-        "Ad-hoc SQL in `sanity_checks()` (the official Q1-Q6 queries live in `queries/`).",
+        "The official Q1-Q6 queries (`queries/`) with their default parameters, as `sanity_checks()` runs them.",
         "",
-        "| Query | Check | Result | Direction holds |",
-        "|---|---|---|---|",
-        *[f"| {q} | {what} | {res} | {'yes' if ok else '**NO**'} |" for q, what, res, ok in checks],
+        "| Query | Result | Direction holds |",
+        "|---|---|---|",
+        *[f"| {q} | {res} | {'yes' if ok else '**NO**'} |" for q, res, ok in checks],
         "",
     ]
-    return "\n".join(lines), counts
+    return "\n".join(lines)
 
 
 def main(dbname):
@@ -596,7 +470,7 @@ def main(dbname):
     try:
         stats = seed(conn)
         checks = sanity_checks(conn)
-        text, _ = report(conn, stats, checks)
+        text = report(conn, stats, checks)
     finally:
         conn.close()
     (ROOT / "docs" / "simulation.md").write_text(text)

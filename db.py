@@ -34,6 +34,15 @@ def connect(database=None):
     return mysql.connector.connect(**_params(), database=database or os.environ["DB_NAME"], autocommit=False)
 
 
+def rows(conn, sql, params=()):
+    """Run one SELECT; returns its rows as dicts."""
+    cur = conn.cursor(dictionary=True)
+    cur.execute(sql, params)
+    out = cur.fetchall()
+    cur.close()
+    return out
+
+
 # ---------------------------------------------------------------- schema build
 
 def statements(sql):
@@ -181,15 +190,10 @@ def insert_evening(conn, student_id, log_date, stress, mood, exam_worry, exercis
 def next_commitment(conn, student_id, on_date):
     """Earliest enrolled class or assessment on the day after `on_date`, or None for a free morning.
     Returns a dict: commitment_at, kind ('class' or assessment_type), section_id, course_code, label."""
-    cur = conn.cursor(dictionary=True)
-    cur.execute(
-        "SELECT commitment_at, kind, section_id, course_code, label FROM v_commitment"
-        " WHERE student_id = %s AND commitment_at >= %s + INTERVAL 1 DAY AND commitment_at < %s + INTERVAL 2 DAY"
-        " ORDER BY commitment_at, kind LIMIT 1",
-        (student_id, on_date, on_date))
-    row = cur.fetchone()
-    cur.close()
-    return row
+    found = rows(conn, "SELECT commitment_at, kind, section_id, course_code, label FROM v_commitment"
+                       " WHERE student_id = %s AND commitment_at >= %s + INTERVAL 1 DAY AND commitment_at < %s + INTERVAL 2 DAY"
+                       " ORDER BY commitment_at, kind LIMIT 1", (student_id, on_date, on_date))
+    return found[0] if found else None
 
 
 def save_recommendation(conn, student_id, target_night, commitment_at=None, preferred_wake=None):
@@ -212,8 +216,4 @@ def save_recommendation(conn, student_id, target_night, commitment_at=None, pref
         if cur.rowcount != 1:
             raise ValueError(f"unknown student_id {student_id}")
         recommendation_id = cur.lastrowid
-    cur = conn.cursor(dictionary=True)
-    cur.execute("SELECT * FROM Bedtime_Recommendation WHERE recommendation_id = %s", (recommendation_id,))
-    row = cur.fetchone()
-    cur.close()
-    return row
+    return rows(conn, "SELECT * FROM Bedtime_Recommendation WHERE recommendation_id = %s", (recommendation_id,))[0]

@@ -1,7 +1,6 @@
 """Rested | Today: tomorrow's first commitment, tonight's bedtime, and how the last seven nights went."""
 from datetime import datetime, timedelta
 
-import pandas as pd
 import streamlit as st
 
 import db
@@ -17,7 +16,7 @@ tomorrow = demo_date + timedelta(days=1)
 # ---------------------------------------------------------------- tonight's plan
 st.subheader("Tonight's plan")
 nxt = db.next_commitment(conn, student_id, demo_date)
-has_classes = ui.rows(conn, "SELECT 1 FROM Enrollment WHERE student_id = %s LIMIT 1", (student_id,))
+has_classes = ui.enrolled(conn, student_id)
 if not has_classes:
     commitment_at = preferred_wake = None
     st.info("No classes yet. Tonight's plan works back from tomorrow's first class or exam.")
@@ -32,7 +31,7 @@ else:
 
 if commitment_at or preferred_wake:
     # Same arithmetic as db.save_recommendation, through the same SQL functions.
-    (plan,) = ui.rows(conn,
+    (plan,) = db.rows(conn,
                       "SELECT COALESCE(CAST(%s AS DATETIME) - INTERVAL fn_wake_buffer_min() MINUTE,"
                       "  CAST(%s AS DATETIME)) AS wake_at,"
                       " fn_suggest_bedtime(COALESCE(CAST(%s AS DATETIME),"
@@ -59,36 +58,36 @@ if commitment_at or preferred_wake:
 elif has_classes:
     st.caption("Pick a preferred wake time to calculate a bedtime.")
 
-history = ui.rows(conn,
+history = db.rows(conn,
                   "SELECT calculated_at, target_night, commitment_at, wake_at, suggested_bedtime"
                   " FROM Bedtime_Recommendation WHERE student_id = %s ORDER BY recommendation_id DESC",
                   (student_id,))
 with st.expander("Saved plans"):
     if history:
-        st.dataframe(pd.DataFrame([{
+        st.dataframe([{
             "Calculated": ui.fmt_dt(r["calculated_at"]),
             "Night of": ui.fmt_day(r["target_night"]),
             "Commitment": ui.fmt_dt(r["commitment_at"]) if r["commitment_at"] else "Free morning",
             "Wake": ui.fmt_dt(r["wake_at"]),
             "Bedtime": ui.fmt_dt(r["suggested_bedtime"]),
-        } for r in history]), hide_index=True)
+        } for r in history], hide_index=True)
     else:
         st.caption("No saved plans yet.")
 
 # ---------------------------------------------------------------- last seven nights
 st.subheader("Last seven nights")
 start = demo_date - timedelta(days=6)
-(student,) = ui.rows(conn, "SELECT target_min FROM Student WHERE student_id = %s", (student_id,))
-nights = {r["log_date"]: r for r in ui.rows(
+(student,) = db.rows(conn, "SELECT target_min FROM Student WHERE student_id = %s", (student_id,))
+nights = {r["log_date"]: r for r in db.rows(
     conn, "SELECT log_date, sleep_min, shortfall_min FROM v_nightly_sleep"
           " WHERE student_id = %s AND log_date BETWEEN %s AND %s", (student_id, start, demo_date))}
 days = [start + timedelta(days=i) for i in range(7)]
 if nights:
-    chart = pd.DataFrame({
+    chart = {
         "Wake date": [f"{d:%Y-%m-%d}" for d in days],
         "Slept (h)": [nights[d]["sleep_min"] / 60 if d in nights else None for d in days],  # None = gap, not zero
-        "Target (h)": student["target_min"] / 60,
-    })
+        "Target (h)": [student["target_min"] / 60] * 7,
+    }
     st.bar_chart(chart, x="Wake date", y=["Slept (h)", "Target (h)"], stack=False)
     missing = [d for d in days if d not in nights]
     if missing:
@@ -101,15 +100,9 @@ else:
     st.page_link("pages/3_Daily_log.py", label="No nights logged this week yet. Log last night's sleep in Daily log")
 
 # ---------------------------------------------------------------- latest alert
-alert = ui.rows(conn,
-                "SELECT a.wake_date, r.name AS rule_name, cr.name, cr.description, cr.url"
-                " FROM Alert a JOIN Alert_Rule r ON r.alert_rule_id = a.alert_rule_id"
-                " JOIN Campus_Resource cr ON cr.resource_id = r.resource_id"
-                " WHERE a.student_id = %s AND a.wake_date <= %s ORDER BY a.wake_date DESC, a.alert_id DESC LIMIT 1",
-                (student_id, demo_date))
+a = ui.latest_alert(conn, student_id, demo_date)
 st.subheader("Latest alert")
-if alert:
-    a = alert[0]
+if a:
     st.warning(f"**{a['rule_name']}** (wake date {ui.fmt_day(a['wake_date'])}). Several short nights in a row "
                f"are hard. Support is available: [{a['name']}]({a['url']}). {a['description']}")
 else:

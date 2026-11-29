@@ -3,12 +3,9 @@
 Demo clock: Tuesday 2026-10-20. Tuesday morning is left open for the presenter.
 Run through scripts/reset_demo.py; load() is also used by tests/test_demo_path.py.
 """
-import sys
 from datetime import date, datetime
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-import db  # noqa: E402
+import db
 
 PSEUDONYM = "Demo Student"
 COURSE_CODE = "DEMO 1000"
@@ -38,9 +35,3 @@ def load(conn):
     for row in MORNINGS:
         db.insert_morning(conn, student_id, *row)
     return student_id, section_id
-
-
-if __name__ == "__main__":
-    conn = db.connect("rested_demo")
-    print("demo student_id, section_id =", load(conn))
-    conn.close()

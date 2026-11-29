@@ -12,6 +12,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import analytics  # noqa: E402
 import db  # noqa: E402
+from tests.dbcase import DatabaseTest  # noqa: E402
 
 TEST_DB = "rested_test_queries"
 SOURCES = ("simulated", "pilot")
@@ -76,19 +77,8 @@ class Fixture:
         db.insert_evening(self.conn, student, log_date, stress, 3, worry)
 
 
-class QueryTest(unittest.TestCase):
-    @classmethod
-    def tearDownClass(cls):
-        conn = db.connect("mysql")
-        conn.cursor().execute(f"DROP DATABASE IF EXISTS `{TEST_DB}`")
-        conn.close()
-
-    def setUp(self):
-        db.build(TEST_DB, drop=True)
-        self.conn = db.connect(TEST_DB)
-
-    def tearDown(self):
-        self.conn.close()
+class QueryTest(DatabaseTest):
+    TEST_DB = TEST_DB
 
     def load(self, fixture):
         for source in SOURCES:
