@@ -1,0 +1,69 @@
+/* What .streamlit/config.toml can't express. Classes named st-key-* come from the key= of a container
+   (https://docs.streamlit.io/develop/api-reference/layout/st.container). */
+
+[data-testid="stMainBlockContainer"] { max-width: 1120px; }
+[data-testid="stSidebarHeader"]::before { content: "Rested"; font-size: 24px; font-weight: 600; }
+
+/* Cards and forms: one flat surface above the page. */
+[class*="st-key-card_"], [data-testid="stForm"] {
+  background: #12161C;
+  border-color: #12161C;
+  border-radius: 12px;
+  padding: 24px;
+}
+[data-testid="stExpander"] details, [data-testid="stSidebar"] { border-color: #2A3441; }
+
+/* The primary colour is for fills; as text it needs a lighter step (9:1). */
+[role="tab"][aria-selected="true"] p, [data-testid="stSliderThumbValue"],
+[data-testid="stSliderThumbValue"] * { color: #8DB8FF; }
+
+/* Numbers. The bedtime is the largest thing on Tonight's plan. */
+[data-testid="stMetricValue"] {
+  font-family: "Barlow Semi Condensed", "Barlow", sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.st-key-bedtime [data-testid="stMetricValue"],
+.st-key-bedtime [data-testid="stMetricValue"] * { font-size: clamp(64px, 9vw, 96px); line-height: 1; }
+.st-key-week_stats [data-testid="stMetricValue"],
+.st-key-week_stats [data-testid="stMetricValue"] * { font-size: 24px; }
+
+/* Day steps and setup progress. */
+[class*="st-key-step_"], [class*="st-key-setup_"] { border-color: #2A3441; border-radius: 8px; padding: 14px 16px; }
+[class*="st-key-step_next_"], [class*="st-key-setup_next_"] { background: #1B222B; border-color: #4C8DF6; }
+[class*="st-key-step_"] a { padding-left: 0; padding-right: 0; background: none; }
+[class*="st-key-step_"] a:hover, [class*="st-key-step_"] a:focus { background: none; }
+[class*="st-key-step_"] a:hover p { text-decoration: underline; }
+[class*="st-key-step_"] a p { font-weight: 600; }
+
+/* The one link to follow next looks like the primary button. */
+[class*="st-key-cta"] a { background: #2A66DB; min-height: 48px; padding: 0 20px; border-radius: 8px; }
+[class*="st-key-cta"] a:hover { background: #2459C2; }
+[class*="st-key-cta"] a p, [class*="st-key-cta"] a span { color: #FFFFFF; font-weight: 600; }
+
+/* Insights: the finding is the headline. */
+.st-key-finding p { font-size: 26px; line-height: 1.3; }
+
+/* ui.ring and ui.plan_bar */
+.ring { width: 220px; max-width: 100%; aspect-ratio: 1; margin: 0 auto; border-radius: 50%; display: grid;
+        place-content: center; text-align: center; color: #A3AFBD;
+        background: radial-gradient(closest-side, #12161C 86%, transparent 87%),
+                    conic-gradient(#4C8DF6 var(--slept), #2A3441 0); }
+.ring.empty { background: none; border: 3px dashed #647384; }
+.ring strong { font: 600 48px/1.1 "Barlow Semi Condensed", "Barlow", sans-serif; color: #F3F6FA; }
+.ring-note { text-align: center; color: #A3AFBD; margin: 12px 0 0; }
+.ring-note strong { color: #F3F6FA; font-weight: 600; }
+.plan-bar { display: flex; gap: 4px; }
+.plan-bar div { min-width: 64px; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; }
+.plan-bar i { display: block; height: 12px; border-radius: 4px; background: #718196; }
+.plan-bar .sleep i { background: #4C8DF6; }
+
+@media (max-width: 640px) {
+  /* One row per step, so the bedtime is still on the first screen. */
+  [class*="st-key-step_"] { flex-direction: row; align-items: center; gap: 8px; padding: 6px 12px; }
+  [class*="st-key-step_"] > * { width: auto; flex: 0 0 auto; }
+  [class*="st-key-step_"] > :first-child { flex-basis: 84px; }
+  [class*="st-key-step_"] > :nth-child(2) { flex: 1 1 0; min-width: 0; }
+  [data-testid="stHorizontalBlock"]:has([class*="st-key-step_"]) { gap: 8px; }
+  [class*="st-key-card_"], [data-testid="stForm"] { padding: 16px; }
+  .st-key-finding p { font-size: 21px; }
+}

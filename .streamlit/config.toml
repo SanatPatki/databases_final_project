@@ -1,0 +1,59 @@
+# Rested's look. Anything Streamlit's theme can't express is in style.css.
+
+[client]
+toolbarMode = "viewer"          # no Deploy button or developer options
+
+[server]
+enableStaticServing = true      # serves static/ (fonts only), so the app looks the same offline
+
+[theme]
+base = "dark"
+primaryColor = "#2A66DB"        # dark enough for the white text Streamlit puts on primary buttons (5.2:1)
+backgroundColor = "#090C10"
+secondaryBackgroundColor = "#1B222B"
+textColor = "#F3F6FA"
+linkColor = "#8DB8FF"
+borderColor = "#647384"         # input outlines, 3.7:1 on a card; style.css softens the other borders
+dataframeBorderColor = "#2A3441"
+dataframeHeaderBackgroundColor = "#1B222B"
+# Amber is for alerts only. Charts use blue and grey.
+yellowColor = "#FFC46B"
+yellowBackgroundColor = "#2A1F10"
+yellowTextColor = "#FFC46B"
+blueColor = "#4C8DF6"
+blueBackgroundColor = "#1B222B"
+blueTextColor = "#F3F6FA"
+chartCategoricalColors = ["#4C8DF6", "#718196"]
+font = "Barlow, sans-serif"
+headingFont = "Barlow, sans-serif"
+headingFontSizes = ["36px", "24px", "20px", "18px", "16px", "16px"]
+headingFontWeights = [600, 600, 600, 600, 600, 600]
+metricValueFontSize = "32px"
+metricValueFontWeight = 600
+baseRadius = "8px"
+paddingTop = "3.5rem"
+
+[theme.sidebar]
+borderColor = "#2A3441"
+backgroundColor = "#090C10"
+secondaryBackgroundColor = "#1B222B"
+
+[[theme.fontFaces]]
+family = "Barlow"
+url = "app/static/fonts/Barlow-Regular.ttf"
+weight = 400
+
+[[theme.fontFaces]]
+family = "Barlow"
+url = "app/static/fonts/Barlow-Medium.ttf"
+weight = 500
+
+[[theme.fontFaces]]
+family = "Barlow"
+url = "app/static/fonts/Barlow-SemiBold.ttf"
+weight = 600
+
+[[theme.fontFaces]]
+family = "Barlow Semi Condensed"
+url = "app/static/fonts/BarlowSemiCondensed-SemiBold.ttf"
+weight = 600

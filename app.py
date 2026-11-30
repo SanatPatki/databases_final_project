@@ -1,6 +1,6 @@
 """Rested: run `streamlit run app.py`. Every page runs through this file, which decides what the sidebar offers.
 
-No profile yet: no menu, just Get started. With a profile: the pages grouped in the order a student uses them,
+No profile yet: no menu, just Get started. With a profile: the pages used every day first and setup last,
 opening on Your classes until there is a class, then on Tonight's plan. Every page is registered on every run so a
 page can st.switch_page to any other (Get started -> Your classes after creating a profile).
 """
@@ -17,7 +17,8 @@ student_id = ui.current_student(conn)
 home = "profile" if student_id is None else "today" if ui.enrolled(conn, student_id) else "classes"
 conn.close()  # before any page runs: an open read snapshot would block DROP DATABASE (reset_demo.py, the tests)
 # After Switch profile the sidebar would stay open and empty; collapse it until there is a profile again.
-st.set_page_config(initial_sidebar_state="collapsed" if student_id is None else "auto")
+st.set_page_config(layout="wide", initial_sidebar_state="collapsed" if student_id is None else "auto")
+st.html(ui.STYLE)  # a .css path: Streamlit wraps it in <style>
 
 
 def page(name, title, icon):
@@ -26,10 +27,10 @@ def page(name, title, icon):
 
 profile = page("profile", "Your profile" if student_id else "Get started", "person")
 current = st.navigation({
-    "Set up": [profile, page("classes", "Your classes", "calendar_month")],
     "Every day": [page("today", "Tonight's plan", "bedtime"), page("sleep_diary", "Sleep diary", "edit_note")],
     "Explore": [page("insights", "Insights", "insights")],
-}, position="sidebar" if student_id else "hidden")
+    "Set up": [page("classes", "Your classes", "calendar_month"), profile],
+}, position="sidebar" if student_id else "hidden", expanded=True)
 
 if student_id is None:
     current = profile  # a visitor without a profile can only create one or pick an existing one
