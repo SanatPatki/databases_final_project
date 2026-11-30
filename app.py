@@ -40,4 +40,6 @@ else:
     with st.sidebar.expander("Another day", expanded=ss["demo_date"] != date.today()):
         st.date_input("View another day", key="demo_date", format=ui.DATE_FORMAT,
                       help="Catch up on a day you missed, or look back.")
-current.run()
+# The key names the page in the CSS, so each page can ease in when it opens (style.css).
+with st.container(key=f"page_{current.title.lower().replace(' ', '_').replace(chr(39), '')}"):
+    current.run()

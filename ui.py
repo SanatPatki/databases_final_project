@@ -1,15 +1,16 @@
 """Shared bits for app.py and the pages: the signed-in student, leaving a page, profile form and checks, shared reads,
 the steps of a day, small visuals, formatting, friendly DB errors."""
-from datetime import date, datetime, time, timedelta
+from datetime import datetime, time, timedelta
+from html import escape
 from pathlib import Path
 
+import pandas as pd
 import streamlit as st
 
 import db
 
 DEMO_STUDENT = "Demo Student"
 STYLE = Path(__file__).resolve().parent / "style.css"
-BLUE, GREY, MUTED, INK = "#4C8DF6", "#718196", "#A3AFBD", "#F3F6FA"  # chart marks and text; also in style.css
 DATE_FORMAT = "MM/DD/YYYY"  # every date and datetime input
 CHRONOTYPES = {"early": "Early bird", "neutral": "In between", "night_owl": "Night owl"}  # Student.chronotype
 
@@ -61,29 +62,41 @@ def band(g):
         else f"{fmt_hours(g['min_minutes'])} hours or more"
 
 
-def profile_inputs(student, max_dob):
-    """The profile inputs, prefilled from `student` (a Student row, or {} for a new profile); call inside a form.
-    Returns (pseudonym, dob, chronotype, target_min). The target is entered in hours and returned in whole minutes,
-    the unit Student.target_min stores."""
-    pseudonym = st.text_input("Pseudonym (never a real name)", student.get("pseudonym", ""), max_chars=50)
-    dob = st.date_input("Date of birth", student.get("dob"), min_value=date(1950, 1, 1), max_value=max_dob,
-                        format=DATE_FORMAT)
-    chronotype = st.selectbox("Chronotype", list(CHRONOTYPES), list(CHRONOTYPES).index(student.get("chronotype", "neutral")),
-                              format_func=CHRONOTYPES.get, help="When you'd naturally fall asleep if nothing got in the way.")
-    hours = st.number_input("Sleep target (hours)", 4.0, 12.0, student.get("target_min", 480) / 60, step=0.25)
-    return pseudonym.strip(), dob, chronotype, round(hours * 60)
+# The profile inputs, shared by the sign-up questions and Your profile. Call each one inside a form.
+def pseudonym_input(value=""):
+    return st.text_input("Pseudonym (never a real name)", value, max_chars=50).strip()
 
 
-def profile_problem(conn, pseudonym, dob, target_min, day):
-    """Why the profile from profile_inputs can't be saved, judged on `day`, or None if it is fine."""
-    if not pseudonym:
-        return "Pseudonym can't be empty."
+def dob_input(conn, day, value=None):
+    """Limited to the ages Sleep_Guideline covers on `day`. Streamlit's year menu shows only 20 years, ending at
+    max_value: with today as the limit it was 2007 to 2026, which left out most students. Older years can be typed."""
+    (r,) = db.rows(conn, "SELECT CAST(%s AS DATE) - INTERVAL MAX(max_age) + 1 YEAR + INTERVAL 1 DAY AS oldest,"
+                         " CAST(%s AS DATE) - INTERVAL MIN(min_age) YEAR AS youngest FROM Sleep_Guideline", (day, day))
+    saved = [value] if value else []  # a saved date always stays selectable
+    return st.date_input("Date of birth", value, min_value=min([r["oldest"], *saved]),
+                         max_value=max([r["youngest"], *saved]), format=DATE_FORMAT)
+
+
+def target_input(value=480):
+    """Entered in hours, returned in whole minutes, the unit Student.target_min stores."""
+    return round(60 * st.number_input("Sleep target (hours)", 4.0, 12.0, value / 60, step=0.25))
+
+
+def name_problem(pseudonym):
+    return None if pseudonym else "Pseudonym can't be empty."
+
+
+def dob_problem(conn, dob, day):
     if dob is None:
         return "Enter your date of birth."
     age = age_on(dob, day)
+    return None if guideline(conn, age) else f"No sleep guideline covers age {age} on {fmt_day(day)}."
+
+
+def target_problem(conn, dob, target_min, day):
+    """Needs a dob that passed dob_problem."""
+    age = age_on(dob, day)
     g = guideline(conn, age)
-    if g is None:
-        return f"No sleep guideline covers age {age} on {fmt_day(day)}."
     if target_min < g["min_minutes"] or (g["max_minutes"] and target_min > g["max_minutes"]):
         return (f"A {fmt_hours(target_min)}-hour target is outside the guideline for age {age}: {band(g)} "
                 f"({g['source_name']}).")
@@ -219,6 +232,58 @@ def ring(sleep_min, target_min):
     st.html(f'<div class="ring" style="--slept: {min(slept, 100):.1f}%">'
             f'<strong>{fmt_min(sleep_min)}</strong>asleep</div>'
             f'<p class="ring-note"><strong>{slept:.0f}% of target</strong><br>{sleep_min} of {target_min} minutes</p>')
+
+
+def bar_chart(rows, name):
+    """Horizontal bars that grow to their values. rows = [(label, value, accent)], drawn in that order from a shared
+    zero line; negative values grow left. Drawn in HTML because Streamlit's charts can't animate in."""
+    low, high = min(0, *(v for _, v, _ in rows)), max(0, *(v for _, v, _ in rows))
+    span = (high - low) or 1
+    zero = 100 * -low / span
+    html = []
+    for i, (label, value, accent) in enumerate(rows):
+        start = f"right: {100 - zero:.2f}%" if value < 0 else f"left: {zero:.2f}%"
+        kind = ("accent " if accent else "") + ("neg" if value < 0 else "")
+        html.append(f'<div class="bar-row"><span>{escape(str(label))}</span><div class="bar-track">'
+                    f'<u style="left: {zero:.2f}%"></u><div class="bar {kind}" style="{start}; '
+                    f'width: {100 * abs(value) / span:.2f}%; --i: {i}"><b>{value:g}</b></div></div></div>')
+    st.html(f'<div class="bars{" has-neg" if low < 0 else ""}" role="group" aria-label="{escape(name)}">'
+            + "".join(html) + "</div>")
+
+
+def week_chart(days, target_min):
+    """Sleep per night against a dashed target line. days = [(date, sleep_min or None)]; None says so, with no bar."""
+    top = max(target_min, *(m or 0 for _, m in days)) + 60  # room above the tallest bar for its label
+    cols = "".join(
+        f'<div class="day"><b>{fmt_min(m)}</b><i style="height: {100 * m / top:.2f}%; --i: {i}"></i></div>'
+        if m is not None else '<div class="day"><span>No log</span></div>' for i, (_, m) in enumerate(days))
+    names = "".join(f"<span>{d:%a}<br>{d:%m-%d}</span>" for d, _ in days)
+    st.html(f'<div class="week" role="group" aria-label="Hours slept on each of the last seven nights">'
+            f'<p><u></u>Target {fmt_hours(target_min)}h</p><div class="week-plot">{cols}'
+            f'<u style="bottom: {100 * target_min / top:.2f}%"></u></div><div class="week-days">{names}</div></div>')
+
+
+def result_table(df, labels):
+    """A query result as a styled table. Each heading is a readable label over the SQL column name; values are shown
+    as the query returned them, and long text (a list of students) folds away."""
+    numeric = [pd.api.types.is_numeric_dtype(df[c]) for c in df.columns]
+
+    def cell(v, is_num):
+        if pd.isna(v):
+            return '<td class="num">–</td>' if is_num else "<td>–</td>"
+        if is_num:
+            return f'<td class="num">{v:,.10g}</td>'
+        text = escape(str(v))
+        if len(text) > 60:
+            text = f"<details><summary>Show all {text.count(',') + 1}</summary>{text}</details>"
+        return f"<td>{text}</td>"
+
+    head = "".join(f'<th scope="col"{" class=num" if n else ""}>{escape(labels.get(c, c.replace("_", " ")))}'
+                   f"<code>{escape(c)}</code></th>" for c, n in zip(df.columns, numeric))
+    body = "".join("<tr>" + "".join(cell(v, n) for v, n in zip(row, numeric)) + "</tr>"
+                   for row in df.itertuples(index=False, name=None))
+    st.html('<div class="result" role="region" aria-label="Query result" tabindex="0"><table>'
+            f"<thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>")
 
 
 def plan_bar(plan, commitment):

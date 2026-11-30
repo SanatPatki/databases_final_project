@@ -2,7 +2,6 @@
 import re
 from datetime import date
 
-import altair as alt
 import streamlit as st
 
 import analytics
@@ -16,6 +15,23 @@ LABELS = {
     "week_start": "Week starting (Monday)", "window_start": "Window starts", "min_nights": "Nights needed",
     "early_before": "Early class before", "late_after": "Late caffeine after", "short_min": "Short sleep under (min)",
     "rating_min": "High rating from", "min_dates": "Matched dates needed", "heavy_min": "Heavy week from (assessments)",
+}
+
+# Readable headings for the result columns; the table shows each SQL name underneath.
+HEADINGS = {
+    "measure": "Sleep measure", "n_students": "Students", "n_exams": "Exams", "mean_sleep_h": "Mean sleep (h)",
+    "n_short": "Short-sleep exams", "dev_short_pp": "Score vs own average after short sleep (points)",
+    "dev_other_pp": "Score vs own average after other sleep (points)", "slope_pp_per_hour": "Points per extra hour of sleep",
+    "student_group": "Student group", "n_below_target": "Below target", "pct_below": "Below target (%)",
+    "mean_sleep_min": "Mean sleep (min)", "students_below_target": "Who was below target",
+    "caffeine_night": "Type of night", "n_nights": "Nights", "mean_latency_min": "Time to fall asleep (min)",
+    "paired_diff_min": "Late minus earlier (min)", "week_type": "Week type", "n_student_weeks": "Student-weeks",
+    "mean_assessments": "Assessments per week", "mean_stress": "Stress (1-5)", "mean_exam_worry": "Exam worry (1-5)",
+    "spread_quartile": "Bedtime spread quartile", "sd_range_min": "Bedtime SD range (min)",
+    "mean_bedtime_sd_min": "Mean bedtime SD (min)", "mean_quality": "Sleep quality (1-5)", "student": "Student",
+    "chronotype": "Chronotype", "matched_dates": "Matched dates", "short_nights": "Short nights",
+    "short_nights_evening_missing": "Short nights, no evening diary", "students_in_window": "Students in window",
+    "students_listed": "Students listed",
 }
 
 qids = list(analytics.QUERIES)
@@ -44,28 +60,6 @@ finally:
 
 chart = spec["chart"]
 
-
-def bars(rows, y):
-    """One horizontal bar per result row, in the order the SQL returns them, each labelled with its value. In a
-    comparison the first row is the group the question is about, so it gets the accent colour."""
-    rows = rows.dropna(subset=[y])
-    order = list(rows[chart["x"]])
-    color = alt.condition(alt.datum[chart["x"]] == order[0], alt.value(ui.BLUE), alt.value(ui.GREY)) \
-        if chart["compare"] else alt.value(ui.BLUE)
-    low, high = min(rows[y].min(), 0), max(rows[y].max(), 0)
-    pad = (high - low or 1) * 0.15  # room for the labels
-    scale = alt.Scale(domain=[low - pad if low < 0 else 0, high + pad if high > 0 else 0], nice=False)
-    base = alt.Chart(rows).encode(
-        y=alt.Y(f"{chart['x']}:N", scale=alt.Scale(domain=order), sort=None, title=None,
-                axis=alt.Axis(labelLimit=260, ticks=False, domain=False)),
-        x=alt.X(f"{y}:Q", axis=None, scale=scale), tooltip=[chart["x"], y])
-    text = dict(color=ui.INK, fontSize=16, fontWeight=600)
-    return (base.mark_bar(size=24, cornerRadiusEnd=4).encode(color=color)
-            + base.transform_filter(alt.datum[y] >= 0).mark_text(align="left", dx=8, **text).encode(text=f"{y}:Q")
-            + base.transform_filter(alt.datum[y] < 0).mark_text(align="right", dx=-8, **text).encode(text=f"{y}:Q")
-            ).properties(height=alt.Step(48), background="transparent")
-
-
 with st.container(border=True, key="card_result"):
     st.caption(question)
     with st.container(key="finding"):
@@ -82,8 +76,12 @@ with st.container(border=True, key="card_result"):
             st.markdown("**Patterns built into the generator.**")
         for y in chart["y"]:
             if charted[y].notna().any():
-                st.caption(y.replace("_", " "))
-                st.altair_chart(bars(charted, y), alt=f"{y.replace('_', ' ')} by {chart['x'].replace('_', ' ')}")
+                st.markdown(f"**{HEADINGS[y]}**")
+                # In a comparison the first row is the group the question is about, so it gets the accent colour.
+                first = charted.index[0]
+                ui.bar_chart([(r[chart["x"]], r[y], i == first or not chart["compare"])
+                              for i, r in charted.dropna(subset=[y]).iterrows()],
+                             f"{HEADINGS[y]} by {HEADINGS[chart['x']]}")
 
     if qid == "q6":
         st.caption(f"Eligible sample: {df.students_in_window.iloc[0]} students logged sleep in the window; "
@@ -94,8 +92,11 @@ with st.container(border=True, key="card_result"):
             f"{r[chart['x']]}: " + ", ".join(f"{int(r[c] or 0)} {c[2:].replace('_', ' ')}" for c in counts)
             for r in df.to_dict("records")))
 
-st.caption(spec["units"])
-st.dataframe(df, hide_index=True)
-
-with st.expander("SQL (runs exactly as shown; the inputs above replace the SET values)"):
-    st.code(spec["sql"], language="sql")
+with st.container(border=True, key="card_table"):
+    with st.container(horizontal=True, horizontal_alignment="distribute", vertical_alignment="center"):
+        st.subheader("Query result", anchor=False, width="content")
+        st.caption(f"{len(df)} row{'s' * (len(df) != 1)} · {len(df.columns)} columns", width="content")
+    ui.result_table(df, HEADINGS)
+    st.caption(spec["units"])
+    with st.expander("SQL (runs exactly as shown; the inputs above replace the SET values)", icon=":material/database:"):
+        st.code(spec["sql"], language="sql", line_numbers=True, wrap_lines=True, height=480)

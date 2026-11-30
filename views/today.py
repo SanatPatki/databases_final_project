@@ -1,8 +1,6 @@
 """Rested | Today: the day's steps, tonight's bedtime and how it was worked out, last night, and the last seven nights."""
 from datetime import datetime, timedelta
 
-import altair as alt
-import pandas as pd
 import streamlit as st
 
 import db
@@ -96,35 +94,7 @@ with st.expander("Saved plans"):
     else:
         st.caption("No saved plans yet.")
 
-
 # ---------------------------------------------------------------- last seven nights
-def week_chart(days):
-    """Sleep as bars against a dashed target line. A night that wasn't logged says so and has no bar."""
-    df = pd.DataFrame([{
-        "Wake date": f"{d:%a %m-%d}", "hours": nights[d]["sleep_min"] / 60 if d in nights else None,
-        "Asleep": ui.fmt_min(nights[d]["sleep_min"]) if d in nights else "No log",
-    } for d in days])
-    target_h = student["target_min"] / 60
-    top = max(target_h, df["hours"].max()) + 1
-    # An explicit domain: each layer filters its rows, so the order can't be left to whichever rows come first.
-    x = alt.X("Wake date:N", scale=alt.Scale(domain=list(df["Wake date"])), sort=None, title=None,
-              axis=alt.Axis(labelAngle=0, ticks=False))
-    base = alt.Chart(df).encode(x=x, tooltip=["Wake date:N", "Asleep:N"])
-    bars = base.transform_filter("isValid(datum.hours)").mark_bar(
-        size=24, color=ui.BLUE, cornerRadiusTopLeft=4, cornerRadiusTopRight=4).encode(
-        y=alt.Y("hours:Q", title=None, axis=None, scale=alt.Scale(domain=[0, top])))
-    labels = base.transform_filter("isValid(datum.hours)").mark_text(dy=-10, color=ui.INK, fontSize=14).encode(
-        y="hours:Q", text="Asleep:N")
-    gaps = base.transform_filter("!isValid(datum.hours)").mark_text(dy=-10, color=ui.MUTED, fontSize=14).encode(
-        y=alt.datum(0), text="Asleep:N")
-    target = alt.Chart(pd.DataFrame({"hours": [target_h], "label": [f"Target {target_h:g}h"]}))
-    line = target.mark_rule(color=ui.MUTED, strokeDash=[6, 4], strokeWidth=2).encode(y="hours:Q")
-    line_label = target.mark_text(align="left", dx=4, dy=-10, color=ui.MUTED, fontSize=14).encode(
-        x=alt.value(0), y="hours:Q", text="label:N")
-    return (bars + labels + gaps + line + line_label).properties(
-        height=240, background="transparent")  # not interactive, so scrolling over it can't zoom it
-
-
 with st.container(border=True, key="card_week"):
     st.subheader("Last seven nights", anchor=False)
     days = [start + timedelta(days=i) for i in range(7)]
@@ -134,7 +104,7 @@ with st.container(border=True, key="card_week"):
             c1.metric("Observed shortfall",
                       f"{ui.fmt_min(sum(n['shortfall_min'] for n in nights.values()))} below target")
             c2.metric("Logged nights", f"{len(nights)} of 7")
-        st.altair_chart(week_chart(days), alt="Hours slept on each of the last seven nights against the target")
+        ui.week_chart([(d, nights[d]["sleep_min"] if d in nights else None) for d in days], student["target_min"])
         missing = [d for d in days if d not in nights]
         if missing:
             st.caption("Not logged: " + ", ".join(f"{d:%a %m-%d}" for d in missing))

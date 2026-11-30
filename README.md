@@ -34,7 +34,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 
 There are no passwords: a profile is a pseudonym plus a few facts. The signed-in profile is kept in the URL, so a refresh stays put. The sidebar lists the pages you use most first (**Every day**, then **Explore**, then **Set up**) and has an **Another day** picker that defaults to today. Tonight's plan and Sleep diary show the day you are viewing.
 
-Setting up takes two steps, shown at the top of Get started and Your classes. After that, Tonight's plan and Sleep diary show the same three steps for the day, and each save links to the next one:
+Setting up takes two steps: your profile, then your classes. Your classes shows how far along you are. After that, Tonight's plan and Sleep diary show the same three steps for the day, and each save links to the next one:
 
 | Step | Status |
 |---|---|
@@ -44,7 +44,7 @@ Setting up takes two steps, shown at the top of Get started and Your classes. Af
 
 Otherwise a step is *Next*, *To do* or *Done*. The steps are a guide and can be done in any order. They are worked out from saved rows each time; nothing extra is stored.
 
-1. **Get started:** a first visit shows only this page, with no menu. Create a profile: pseudonym, date of birth, chronotype and a sleep target in hours. The target must fit the CDC guideline for your age. Or continue as an existing profile.
+1. **Get started:** a first visit shows only this page, with no menu. Create a profile by answering one question at a time (Enter or *Next* to go on, *Back* keeps your answers): pseudonym, date of birth, chronotype and a sleep target in hours. The target must fit the CDC guideline for your age. Or continue as an existing profile.
 2. **Your classes → Add a class:** creating a profile brings you here. Enter course code, title, section, days, start and end time, semester and first/last class date (default Fall 2026, 2026-09-09 to 2026-12-09). Sections are shared. If the section is already in Rested you join it with its meetings and assessments, and the page says the days and times you typed were not used.
 3. **Your classes → Add an exam:** an exam in one of your sections. The tables above the forms list meetings and exams, upcoming first. (The schema also stores quizzes, projects and presentations; the simulated cohort uses them.)
 4. **Tonight's plan:** once you have a class, the app opens here. The plan works back from tomorrow's first class or exam: wake 60 minutes before it, then count back your sleep target (and 15 minutes to wind down for night owls). The bar under the bedtime shows those parts. The **Last night** ring is minutes asleep as a share of your target, for the day you are viewing. *Save tonight's plan* keeps it under **Saved plans**. With no class tomorrow it is a free morning and asks for a wake time.
@@ -65,7 +65,7 @@ To reset `rested_demo` after a rehearsal, run `.venv/bin/python scripts/reset_de
 | Path | Contents |
 |---|---|
 | `app.py`, `views/` | Streamlit entry point (navigation, signed-in student, day picker) and its pages: profile, classes, today, sleep_diary, insights |
-| `ui.py` | Shared page code: the signed-in student, the day's steps, the ring and plan bar, formatting |
+| `ui.py` | Shared page code: the signed-in student, the day's steps, the animated ring, bars and weekly chart, the query result table, formatting |
 | `.streamlit/config.toml`, `style.css`, `static/fonts/` | Theme, the CSS the theme can't express, and the bundled Barlow fonts (SIL Open Font License, `OFL.txt`), so the app looks the same offline. Restart Streamlit after changing the theme. |
 | `db.py` | Connection, the transactional write paths (profiles, classes, diaries, bedtimes), and the SQL file applier |
 | `db/` | Numbered SQL: tables, views, bedtime function, triggers, reference rows. Each file opens in Workbench as-is. |

@@ -43,18 +43,97 @@
 /* Insights: the finding is the headline. */
 .st-key-finding p { font-size: 26px; line-height: 1.3; }
 
+/* Motion. One easing curve: short for controls, longer for charts. All of it is off for people who ask for
+   reduced motion (end of file). Every animation ends on the element's normal style, so nothing depends on it. */
+:root { --ease: cubic-bezier(0.22, 1, 0.36, 1); }
+/* \3c is a less-than sign. Written out, it looks like an HTML tag and st.html drops this whole file. */
+@property --slept { syntax: "\3c percentage>"; inherits: false; initial-value: 0%; }
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+@keyframes step-in { from { opacity: 0; transform: translateX(var(--enter, 24px)); } }
+@keyframes grow-x { from { width: 0; } }
+@keyframes grow-y { from { height: 0; } }
+@keyframes sweep { from { --slept: 0%; } }
+@keyframes appear { from { opacity: 0; } }
+@keyframes progress { from { width: var(--from); } }
+
+[class*="st-key-page_"] { animation: rise 450ms var(--ease); }
+button, [role="tab"], [data-testid="stPageLink"] a, [data-testid="stSidebarNavLink"], [data-baseweb="input"],
+[data-baseweb="select"] > div, [class*="st-key-step_"], [class*="st-key-setup_"] {
+  transition: background-color 200ms var(--ease), border-color 200ms var(--ease), color 200ms var(--ease),
+              transform 200ms var(--ease);
+}
+button:active, [class*="st-key-cta"] a:active { transform: scale(0.98); }
+
+/* Sign-up: one question at a time. views/profile.py reveals the current question. */
+[class*="st-key-question_"] { display: none; animation: step-in 450ms var(--ease); }
+[class*="st-key-question_"]:focus { outline: none; } /* focused by script, only so Tab continues from here */
+.st-key-signup_next, .st-key-signup_create, .st-key-signup_back { display: none; }
+.signup-progress span { color: #A3AFBD; font-size: 14px; }
+.signup-progress div { height: 4px; margin-top: 8px; border-radius: 2px; background: #2A3441; overflow: hidden; }
+.signup-progress i { display: block; height: 100%; border-radius: 2px; background: #4C8DF6;
+                     animation: progress 600ms var(--ease); }
+.st-key-existing { margin-top: 16px; }
+
+/* ui.bar_chart: labels sit at the end of each bar, in the space the padding keeps free. */
+.bars { display: grid; gap: 16px; padding: 4px 0 12px; }
+.bar-row > span { color: #A3AFBD; font-size: 14px; }
+.bar-track { position: relative; height: 24px; margin: 6px 72px 0 0; }
+.has-neg .bar-track { margin-left: 72px; }
+.bar-track u { position: absolute; top: -4px; bottom: -4px; width: 1px; background: #647384; }
+.bar { position: absolute; top: 0; height: 100%; border-radius: 0 4px 4px 0; background: #718196;
+       animation: grow-x 900ms var(--ease) calc(var(--i) * 90ms) backwards; }
+.bar.neg { border-radius: 4px 0 0 4px; }
+.bar.accent { background: #4C8DF6; }
+.bar b { position: absolute; left: calc(100% + 8px); line-height: 24px; white-space: nowrap; font-weight: 600;
+         font-variant-numeric: tabular-nums; animation: appear 500ms var(--ease) calc(var(--i) * 90ms) backwards; }
+.bar.neg b { left: auto; right: calc(100% + 8px); }
+
+/* ui.week_chart */
+.week p { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; color: #A3AFBD; font-size: 14px; }
+.week u { border-top: 2px dashed #A3AFBD; text-decoration: none; }
+.week p u { width: 24px; }
+.week-plot, .week-days { display: grid; grid-template-columns: repeat(7, 1fr); }
+.week-plot { position: relative; height: 200px; border-bottom: 1px solid #2A3441; }
+.week-plot > u { position: absolute; left: 0; right: 0; }
+.day { height: 100%; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end;
+       align-items: center; font-size: 14px; }
+.day b { margin-bottom: 4px; font-weight: 600; white-space: nowrap;
+         position: relative; z-index: 1; background: #12161C; } /* readable where the target line crosses it */
+.day span { margin-bottom: 8px; color: #A3AFBD; }
+.day i { flex: none; width: 24px; border-radius: 4px 4px 0 0; background: #4C8DF6;
+         animation: grow-y 900ms var(--ease) calc(var(--i) * 60ms) backwards; }
+.week-days { margin-top: 8px; text-align: center; color: #A3AFBD; font-size: 14px; line-height: 1.35; }
+
+/* ui.result_table */
+.result { overflow-x: auto; border: 1px solid #2A3441; border-radius: 8px; }
+.result:focus-visible { outline: 2px solid #8DB8FF; outline-offset: 2px; }
+.result table { width: 100%; margin: 0; border-collapse: collapse; font-size: 15px; }
+.result th, .result td { padding: 12px; border: 0; text-align: left; vertical-align: top; }
+.result th { background: #1B222B; color: #F3F6FA; font-size: 14px; font-weight: 600; line-height: 1.3;
+             vertical-align: bottom; min-width: 88px; }
+.result th code { display: block; margin-top: 4px; padding: 0; background: none; color: #A3AFBD; font-size: 12px;
+                  font-weight: 400; white-space: nowrap; }
+.result td { border-top: 1px solid #2A3441; color: #F3F6FA; transition: background-color 200ms var(--ease); }
+.result td:first-child { font-weight: 600; }
+.result .num { text-align: right; font-variant-numeric: tabular-nums; }
+.result tbody tr:hover td { background: #1B222B; }
+.result details { min-width: 150px; }
+.result summary { color: #8DB8FF; cursor: pointer; }
+
 /* ui.ring and ui.plan_bar */
 .ring { width: 220px; max-width: 100%; aspect-ratio: 1; margin: 0 auto; border-radius: 50%; display: grid;
         place-content: center; text-align: center; color: #A3AFBD;
         background: radial-gradient(closest-side, #12161C 86%, transparent 87%),
-                    conic-gradient(#4C8DF6 var(--slept), #2A3441 0); }
-.ring.empty { background: none; border: 3px dashed #647384; }
+                    conic-gradient(#4C8DF6 var(--slept), #2A3441 0);
+        animation: sweep 1200ms var(--ease); }
+.ring.empty { background: none; border: 3px dashed #647384; animation: none; }
 .ring strong { font: 600 48px/1.1 "Barlow Semi Condensed", "Barlow", sans-serif; color: #F3F6FA; }
 .ring-note { text-align: center; color: #A3AFBD; margin: 12px 0 0; }
 .ring-note strong { color: #F3F6FA; font-weight: 600; }
 .plan-bar { display: flex; gap: 4px; }
 .plan-bar div { min-width: 64px; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; }
-.plan-bar i { display: block; height: 12px; border-radius: 4px; background: #718196; }
+.plan-bar i { display: block; height: 12px; border-radius: 4px; background: #718196;
+               animation: grow-x 900ms var(--ease); }
 .plan-bar .sleep i { background: #4C8DF6; }
 
 @media (max-width: 640px) {
@@ -66,4 +145,10 @@
   [data-testid="stHorizontalBlock"]:has([class*="st-key-step_"]) { gap: 8px; }
   [class*="st-key-card_"], [data-testid="stForm"] { padding: 16px; }
   .st-key-finding p { font-size: 21px; }
+  .day, .week-days { font-size: 12px; }
+  .result th, .result td { padding: 10px 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
 }

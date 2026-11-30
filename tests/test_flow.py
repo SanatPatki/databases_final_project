@@ -3,11 +3,14 @@
 Uses the same disposable database as test_app.py (the pages read DB_NAME, which that module sets on import).
 Run: .venv/bin/python -m unittest discover tests
 """
-import json
+import re
 import sys
 import unittest
+import unittest.mock
 from datetime import date, datetime, time
 from pathlib import Path
+
+import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from tests import test_app as app  # noqa: E402  (a module import, so its tests aren't collected twice)
@@ -153,12 +156,87 @@ class FlowTest(DatabaseTest):
         self.assertIn("71% of target", html)  # 340 of 480
         self.assertIn("8h sleep target", html)
 
-    def test_week_chart_keeps_the_days_in_order_and_cannot_zoom(self):
-        (chart,) = self.open().get("vega_lite_chart") or self.open().get("arrow_vega_lite_chart")
-        spec = json.loads(chart.proto.spec)
-        self.assertEqual(spec["layer"][0]["encoding"]["x"]["scale"]["domain"],  # logged nights are 10-18 and 10-19
-                         ["Wed 10-14", "Thu 10-15", "Fri 10-16", "Sat 10-17", "Sun 10-18", "Mon 10-19", "Tue 10-20"])
-        self.assertNotIn('"bind": "scales"', chart.proto.spec)
+    def test_week_chart_keeps_the_days_in_order_and_shows_gaps(self):
+        (html,) = [e.proto.body for e in self.open().get("html") if 'class="week"' in e.proto.body]
+        self.assertEqual(re.findall(r"<span>(\w{3})<br>([\d-]+)</span>", html),  # logged nights are 10-18 and 10-19
+                         [("Wed", "10-14"), ("Thu", "10-15"), ("Fri", "10-16"), ("Sat", "10-17"), ("Sun", "10-18"),
+                          ("Mon", "10-19"), ("Tue", "10-20")])
+        self.assertEqual(re.findall(r"No log|\dh \d+m", html), ["No log"] * 4 + ["5h 45m", "5h 50m", "No log"])
+        self.assertEqual(html.count('<i style="height'), 2)  # a night that wasn't logged has no bar
+
+    # ---------------------------------------------------------------- sign-up
+    def sign_up(self):
+        at = app.AppTest.from_file(str(app.ROOT / "app.py"), default_timeout=30).run()
+        self.assertFalse(at.exception, at.exception)
+        return at
+
+    def shown(self, at):
+        """The question on screen, from the one CSS rule that reveals it."""
+        (n,) = re.findall(r"<style>\.st-key-question_(\d)\.", " ".join(e.proto.body for e in at.get("html")))
+        self.assertIn(f"Question {n} of 4", " ".join(e.proto.body for e in at.get("html")))
+        return int(n)
+
+    def test_sign_up_asks_one_question_at_a_time_and_keeps_answers(self):
+        at = self.sign_up()
+        self.assertEqual(self.shown(at), 1)
+        app.click(at, "Next")
+        self.assertEqual((self.shown(at), app.texts(at, "error")), (1, ["Pseudonym can't be empty."]))
+        app.widget(at, "text_input", "Pseudonym (never a real name)").set_value("Demo Student")
+        app.click(at, "Next")
+        self.assertEqual((self.shown(at), app.texts(at, "error")), (1, ["That pseudonym is already taken."]))
+        app.widget(at, "text_input", "Pseudonym (never a real name)").set_value("Avery")
+        app.click(at, "Next")
+        self.assertEqual((self.shown(at), app.texts(at, "error")), (2, []))
+        app.click(at, "Next")
+        self.assertEqual((self.shown(at), app.texts(at, "error")), (2, ["Enter your date of birth."]))
+        app.click(at, "Back")
+        self.assertEqual(self.shown(at), 1)
+        app.click(at, "Next")  # the name is still there
+        app.widget(at, "date_input", "Date of birth").set_value(date(2005, 5, 5))
+        app.click(at, "Next")
+        self.assertEqual(self.shown(at), 3)
+        app.widget(at, "radio", "Chronotype").set_value("night_owl")
+        app.click(at, "Next")
+        self.assertEqual(self.shown(at), 4)
+        self.assertEqual(self.scalar("SELECT COUNT(*) FROM Student WHERE pseudonym = 'Avery'"), 0)  # not saved yet
+        app.click(at, "Create profile")
+        self.assertEqual(app.texts(at, "title"), ["Your classes"])
+        self.assertEqual(self.scalar("SELECT CONCAT(dob, chronotype, target_min) FROM Student"
+                                     " WHERE pseudonym = 'Avery'"), "2005-05-05night_owl480")
+
+    def test_birthday_covers_every_age_with_a_guideline(self):
+        dob = app.widget(self.sign_up(), "date_input", "Date of birth")
+        today = date.today()
+        self.assertEqual((ui.age_on(dob.min, today), ui.age_on(dob.max, today)), (60, 13))
+        # Streamlit's year menu lists the 20 years ending at the latest one allowed.
+        self.assertTrue(dob.max.year - 19 <= 2002 and dob.max.year >= 2008)  # the simulated students' birth years
+
+    def test_profile_with_a_birthday_outside_the_guidelines_still_opens(self):
+        self.execute("UPDATE Student SET dob = '1950-01-01' WHERE student_id = %s", (self.student_id,))
+        at = self.open("views/profile.py")
+        self.assertEqual(app.widget(at, "date_input", "Date of birth").value, date(1950, 1, 1))
+
+    # ---------------------------------------------------------------- charts and tables
+    def test_stylesheet_has_nothing_that_looks_like_a_tag(self):
+        self.assertNotRegex(ui.STYLE.read_text(), r"<[/\w!]")  # st.html would silently drop the whole file
+
+    def html(self, draw):
+        with unittest.mock.patch.object(ui.st, "html") as out:
+            draw()
+        return out.call_args[0][0]
+
+    def test_bar_chart_shares_one_zero_line_and_scale(self):
+        html = self.html(lambda: ui.bar_chart([("a", -2.0, True), ("b", 6.0, False), ("c", 0.0, False)], "x"))
+        self.assertEqual(re.findall(r'style="(left|right): ([\d.]+)%; width: ([\d.]+)%', html),
+                         [("right", "75.00", "25.00"), ("left", "25.00", "75.00"), ("left", "25.00", "0.00")])
+        self.assertEqual(re.findall(r"<b>(.*?)</b>", html), ["-2", "6", "0"])
+
+    def test_result_table_shows_values_unchanged_and_escapes_text(self):
+        df = pd.DataFrame({"student": ["<b>x</b>", None], "n_nights": [1755, 2], "diff": [10.4, None]})
+        html = self.html(lambda: ui.result_table(df, {"n_nights": "Nights"}))
+        self.assertEqual(re.findall(r"<td.*?>(.*?)</td>", html),
+                         ["&lt;b&gt;x&lt;/b&gt;", "1,755", "10.4", "–", "2", "–"])
+        self.assertIn("Nights<code>n_nights</code>", html)
 
     def test_both_daily_pages_show_the_day_being_viewed(self):
         for page in ("views/today.py", "views/sleep_diary.py"):
@@ -182,6 +260,11 @@ class FlowTest(DatabaseTest):
                     app.widget(at, "selectbox", "Question").set_value(qid)
                     app.widget(at, "radio", "Data source").set_value(source).run()
                     self.assertFalse(at.exception, at.exception)
+                    (table,) = [e.proto.body for e in at.get("html") if 'class="result"' in e.proto.body]
+                    columns = re.findall(r"<code>(.*?)</code>", table)
+                    self.assertTrue(columns)
+                    for column in columns:  # every column has a readable heading
+                        self.assertNotIn(f">{column.replace('_', ' ')}<code>", table)
 
 
 if __name__ == "__main__":
