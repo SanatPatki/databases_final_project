@@ -1,5 +1,7 @@
 -- Q5 · Bedtime regularity and sleep quality
 -- Question: In weeks when a student's bedtime varies more from night to night, is their sleep quality lower?
+-- Research: Okano et al. 2019: night-to-night variation in sleep went with lower grades (r = -0.36) and, in
+--   male students, lower sleep quality (r = -0.51).
 -- Each bedtime is converted to minutes since the preceding noon so that 11:55 PM (715) and 12:05 AM (725)
 --   are 10 minutes apart. Unit: one student-week (Monday-Sunday, by wake date) with >= @min_nights diaries.
 --   Spread = population standard deviation of that week's bedtimes (minutes); quality = mean 1-5 rating.

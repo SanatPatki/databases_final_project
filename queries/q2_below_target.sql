@@ -2,6 +2,8 @@
 -- Question: In the Monday-Sunday week starting @week_start, which students' mean logged sleep fell below their
 --   own nightly target, and is that more common among night owls enrolled in a class meeting that starts
 --   before 9:00 AM than among all other students?
+-- Research: Yeo et al. 2023 (181 students, actigraphy): before 08:00 classes students went to bed only 23 min
+--   earlier but woke 1.67 h earlier, so they slept 1.16 h less than on days without class.
 -- Eligible student: >= @min_nights logged nights (wake dates) in the week. Missing nights are unknown, not zero.
 -- "Pre-9 AM class": an enrolled section has a Class_Meeting starting before @early_before whose semester bounds
 --   overlap the week. Output: one row per group, with the eligible denominator and the below-target students.

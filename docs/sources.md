@@ -1,6 +1,6 @@
 # Sources
 
-All sources were retrieved on **2026-11-28** with the Firecrawl connector (`firecrawl_research_*` for papers, `firecrawl_scrape` for web pages). Quotes are short excerpts. Numbers marked *derived* are our own arithmetic on the source's figures.
+Sources were retrieved on **2026-11-28**, and the six studies from Creswell to Wrzus on **2026-11-30**, with the Firecrawl connector (`firecrawl_research_*` for papers, `firecrawl_scrape` for web pages). Quotes are short excerpts. Numbers marked *derived* are our own arithmetic on the source's figures.
 
 ## Okano et al. 2019: sleep and grades
 
@@ -24,7 +24,7 @@ Used for: Q1 and Q5 effect sizes in `scripts/seed_simulated.py`, and the motivat
 von der Embse N, Jester D, Roy D, Post J. *Test anxiety effects, predictors, and correlates: A 30-year meta-analytic review.* Journal of Affective Disorders 227:483–493 (2018). doi:10.1016/j.jad.2017.11.048
 URL: https://pubmed.ncbi.nlm.nih.gov/29156362/ (abstract only; the full text is paywalled)
 
-Used for: the motivation slide, and as directional support for Q4/Q6 (assessment-heavy weeks raise exam worry).
+Used for: the motivation slide, and as directional support for `HEAVY_WEEK_WORRY` (assessment-heavy weeks raise exam worry).
 
 - Meta-analysis of **238 studies** from 1988 onward.
 - Test anxiety was "significantly and negatively related" to standardized tests, university entrance exams and GPA.
@@ -35,7 +35,7 @@ Used for: the motivation slide, and as directional support for Q4/Q6 (assessment
 
 URL: https://www.cdc.gov/sleep/about/index.html (page dated May 15, 2024; last reviewed November 20, 2023)
 
-Used for: the `Sleep_Guideline` rows in `db/005_reference_data.sql`, and the direction of the Q3 caffeine pattern.
+Used for: the `Sleep_Guideline` rows in `db/005_reference_data.sql`. Q3's sizes come from Gardiner et al. 2023 (below).
 
 | Age group | Age | Recommended |
 |---|---|---|
@@ -125,24 +125,118 @@ The core diary (CSD-Core) asks:
 - The diary was developed "primarily for the purposes of insomnia research".
 - Our `sleep_min` (time in bed minus latency minus awake time) approximates CSD total sleep time. Because we merge "into bed" with "tried to sleep" and skip "out of bed", it slightly overstates sleep for anyone who lies in bed awake before trying to sleep.
 
+## Creswell et al. 2023: sleep and first-year GPA
+
+Creswell JD, Tumminia MJ, Price S, et al. *Nightly sleep duration predicts grade point average in the first year of college.* PNAS 120(8):e2209123120 (2023).
+URL: https://doi.org/10.1073/pnas.2209123120 (full text: https://pmc.ncbi.nlm.nih.gov/articles/PMC9974458/)
+
+Used for: the Q1 and Q6 "Published finding" lines, and as a second check on mean sleep.
+
+- First-year students at three universities wore actigraphs for a month early in term (pooled N = 557).
+- Mean nightly sleep **6 h 37 min** (SD 50.9 min). Mean bedtime 2:01 AM.
+- Each extra hour of nightly sleep went with **+0.07** end-of-term GPA, controlling for previous-term GPA.
+- Students averaging under 6 h (n = 107) had GPA change **−0.13**; 6–7 h: +0.02; 7+ h: +0.01.
+
+## Yeo et al. 2023: early morning classes
+
+Yeo SC, Lai CKY, Tan J, et al. *Early morning university classes are associated with impaired sleep and academic performance.* Nature Human Behaviour 7:502–514 (2023).
+URL: https://doi.org/10.1038/s41562-023-01531-x (full text: https://pmc.ncbi.nlm.nih.gov/articles/PMC10129866/)
+
+Used for: `EARLY_CLASS_BED_ADVANCE_MIN` (Q2).
+
+- Actigraphy in **181** students over 6 weeks, sorted by the first class of the day.
+- Before 08:00 classes, relative to days without class: sleep onset **−0.38 h** (23 min earlier), sleep offset **−1.67 h**, nocturnal total sleep **−1.16 h**.
+- "Students went to bed at around the same time but woke up earlier to attend morning classes."
+- Students slept through nearly one-third of 08:00 classes.
+
+## Gardiner et al. 2023: caffeine and sleep meta-analysis
+
+Gardiner C, Weakley J, Burke LM, et al. *The effect of caffeine on subsequent sleep: A systematic review and meta-analysis.* Sleep Medicine Reviews 69:101764 (2023).
+URL: https://doi.org/10.1016/j.smrv.2023.101764
+
+Used for: `LATE_CAFFEINE_LATENCY_MIN`, `LATE_CAFFEINE_WASO_MIN` and the 2 PM cutoff (Q3).
+
+- Caffeine reduced total sleep by **45 min** and sleep efficiency by 7%, increased sleep onset latency by **9.1 min** and wake after sleep onset by **11.8 min**.
+- The latency and wake increases were "not moderated by the amount or the timing of the final caffeine dose". Only total sleep time depended on dose and timing.
+- "Coffee (107 mg per 250 mL) should be consumed at least 8.8 h prior to bedtime." *Derived:* 2:12 PM for an 11 PM bedtime.
+
+## Zunhammer et al. 2014: sleep during an exam period
+
+Zunhammer M, Eichhammer P, Busch V. *Sleep quality during exam stress: the role of alcohol, caffeine and nicotine.* PLoS ONE 9(10):e109490 (2014).
+URL: https://doi.org/10.1371/journal.pone.0109490 (full text: https://pmc.ncbi.nlm.nih.gov/articles/PMC4184882/)
+
+Used for: the Q4 constants, `PRE_EXAM_LATENCY_MIN` and `DROPOUT_STUDENTS`.
+
+| PSQI / PSQ-20 item | Pre-baseline | Exam period | Post-baseline |
+|---|---:|---:|---:|
+| Bedtime | 23:47 | 23:50 | 00:01 |
+| Time in bed (h) | 8.31 | 8.14 | 8.65 |
+| Sleep onset latency (min) | 19.6 | 24.3 | 17.8 |
+| Reported sleep (h) | 7.35 | 7.10 | 7.84 |
+| Caffeine (cups/week) | 4.76 | 7.10 | 4.56 |
+| Perceived stress, PSQ-20 (0–100) | 33.68 | 54.06 | 29.62 |
+
+- 150 students. The exam-period survey fell within three days of each student's most distressing exam.
+- "Students reported to spend significantly less time in bed during the exam period, 0.5 hours less on average."
+- "15% of the participants partaking at Pre-Baseline dropped out until Post-Baseline."
+- *Derived:* stress rose by about 22 of 100 points against the mean of the two baselines, which is 0.9 on a 1–5 scale (22 × 4 / 100).
+
+## Yap et al. 2022: sleep and next-day stress
+
+Yap Y, Tung NYC, Collins J, Phillips A, Bei B, Wiley JF. *Daily Relations Between Stress and Electroencephalography-Assessed Sleep: A 15-Day Intensive Longitudinal Design With Ecological Momentary Assessments.* Annals of Behavioral Medicine 56(11):1144–1156 (2022).
+URL: https://doi.org/10.1093/abm/kaac017 (full text: https://pmc.ncbi.nlm.nih.gov/articles/PMC9635997/)
+
+Used for: `STRESS_PER_SHORT_HOUR` (Q6).
+
+- 98 undergraduates, 15 days, home EEG headband plus stress ratings on a 0–10 scale four times a day.
+- Within-person, each hour of total sleep below the student's own average predicted next-day stress **b = −0.11** (95% CI −0.21 to −0.01). Pre-bedtime stress did not predict that night's sleep.
+- Mean self-reported sleep 7.44 h; participants completed 73% of the stress surveys.
+- *Derived:* 0.11 × 4 / 10 = 0.044 per hour on our 1–5 rating.
+
+## Wrzus & Neubauer 2023: EMA compliance
+
+Wrzus C, Neubauer AB. *Ecological Momentary Assessment: A Meta-Analysis on Designs, Samples, and Compliance Across Research Fields.* Assessment 30(3):825–846 (2023).
+URL: https://doi.org/10.1177/10731911211067538 (abstract; the full-text scrape timed out)
+
+Used for: `MISS_BASE`.
+
+- "On average EMA studies scheduled six assessments per day, lasted for 7 days, and obtained a compliance of 79%."
+- The proposal caps missing check-ins at 20%, so we aim just below that rather than at 21%.
+
 ## Generator tuning (`scripts/seed_simulated.py`)
 
-The table compares generator output with Okano. We measured it on a disposable database seeded with `SEED = 3200`. Only the Q1 and Q5 constants changed. Night-level sleep is unchanged, so Q2, Q3, Q4 and Q6 are unaffected.
+Measured on a disposable database seeded with `SEED = 3200`. "Before" is the generator from 2026-11-28, which was calibrated to Okano only.
 
 | Constant | Before | After | Basis |
 |---|---:|---:|---|
-| `SCORE_PCT_PER_WEEK_DEFICIT_HOUR` | 10.0 | 7.0 | Okano r = 0.38. *Derived* slope: 0.38 × ~13 pts ÷ 41 min ≈ 7 pts/h |
-| `SCORE_PCT_PER_NIGHT_DEFICIT_HOUR` | 1.0 | 0.0 | Okano: no night-before relation (rs < 0.20) |
-| `SCORE_NOISE_SD` | 4.0 | 10.0 | Planning assumption, chosen so the realized r lands near Okano's |
-| `QUALITY_PER_BED_SD_HOUR` | 1.0 | 0.4 | Okano inconsistency vs quality r = −0.51 (males) |
+| `SCORE_PCT_PER_WEEK_DEFICIT_HOUR` | 7.0 | 7.0 | Okano r = 0.38. *Derived* slope: 0.38 × ~13 pts ÷ 41 min ≈ 7 pts/h |
+| `SCORE_PCT_PER_NIGHT_DEFICIT_HOUR` | 0.0 | 0.0 | Okano: no night-before relation (rs < 0.20) |
+| `SCORE_NOISE_SD` | 10.0 | 12.0 | Planning assumption, chosen so the realized r lands near Okano's |
+| `QUALITY_PER_BED_SD_HOUR` | 0.4 | 0.4 | Okano inconsistency vs quality r = −0.51 (males) |
+| `IN_BED_BUFFER_MIN` (was a literal 30) | 30 | −15 | Tuned to Okano's 7 h 8 min mean sleep |
+| `EARLY_CLASS_BED_ADVANCE_MIN` (was owls only) | 30 | 23 | Yeo: sleep onset 0.38 h earlier before 08:00 classes |
+| Late-caffeine latency | 12 min per 100 mg | 9.1 min flat | Gardiner: +9.1 min, not moderated by dose |
+| `LATE_CAFFEINE_WASO_MIN` | — | 11.8 | Gardiner: +11.8 min |
+| `HEAVY_WEEK_BED_DELAY_MIN` | 30 | 0 | Zunhammer: bedtime 23:47 vs 23:50 |
+| `HEAVY_WEEK_IN_BED_CUT_MIN` | 40 | 30 | Zunhammer: 0.5 h less in bed |
+| `HEAVY_WEEK_STRESS` | 0.9 | 0.9 | Zunhammer: PSQ-20 +22 of 100 |
+| Heavy-week late caffeine | +0.15 probability | × 1.5 | Zunhammer: 4.8 → 7.1 cups a week |
+| `PRE_EXAM_LATENCY_MIN` (was +8 on the exam night only) | 8 | 5 | Zunhammer: 19.6 → 24.3 min |
+| `PRE_EXAM_BED_DELAY_MIN` | 15 | 0 | Zunhammer: bedtime unchanged |
+| `STRESS_PER_SHORT_HOUR` | 0.45 | 0.044 | Yap: b = −0.11 per hour on 0–10 |
+| `MISS_BASE` | 0.07 | 0.09 | Wrzus: 79% compliance, capped by the proposal's 20% |
+| `DROPOUT_STUDENTS` | 8 | 15 | Zunhammer: 15% attrition |
 
-| Measure | Okano | Before | After |
+| Measure | Published | Before | After |
 |---|---|---:|---:|
-| r(exam %, mean sleep over 7 nights before) | 0.3–0.4 (week before quizzes) | 0.66 | 0.37 |
-| r(exam %, exam-morning sleep) | < 0.20, n.s. | 0.50 | 0.24 (within student 0.08) |
-| r(student mean sleep, mean score) | 0.38 | 0.62 | 0.41 |
-| r(student sleep-duration SD, mean score) | −0.36 | −0.55 | −0.37 |
-| r(student sleep-duration SD, mean quality) | −0.51 (males) | −0.61 | −0.53 |
-| Mean sleep; SD of student means | 7 h 8 min; 41 min | 7.64 h; 37 min | unchanged |
+| Mean sleep | 7 h 8 min (Okano); 6 h 37 min (Creswell) | 7.64 h | 7.20 h |
+| SD of student mean sleep | 41 min (Okano); 51 min (Creswell) | 37 min | 38 min |
+| r(student mean sleep, mean score) | 0.38 (Okano) | 0.41 | 0.45 |
+| r(student sleep-duration SD, mean score) | −0.36 (Okano) | −0.37 | −0.31 |
+| Sleep before a pre-9 AM class vs days with no class | −1.16 h (Yeo, 08:00 classes) | not measured | −1.01 h |
+| Q3 late-caffeine latency difference | +9.1 min (Gardiner) | +10.4 min | +9.1 min |
+| Q4 sleep, heavy vs lighter weeks | about −0.5 h in bed (Zunhammer) | −39 min | −26 min |
+| Q4 stress, heavy vs lighter weeks (1–5) | +0.9 rescaled (Zunhammer) | +1.2 | +1.0 |
+| Missing check-ins | 21% (Wrzus, inverse of 79% compliance) | 13.9% | 19.5% |
 
-The remaining constants have no size in any cited source. Each is marked as a planning assumption in the file. For three of them a source gives only the direction: CDC for late caffeine (Q3), and von der Embse for exam weeks raising worry (Q4/Q6).
+The remaining constants have no size in any cited source and stay marked as planning assumptions in the file: the archetype mix (fixed by the proposal), the crammers' pre-exam bedtime delay, exam worry, and the skip boosts after short nights and around exams. With stress now following Yap, Q6 matches come mostly from heavy weeks, where short nights and high stress coincide, not from short nights raising stress.

@@ -1,15 +1,16 @@
 -- Q6 · Repeated short sleep and stress
 -- Question: In the 7 wake dates starting @window_start, which students had at least @min_dates dates with under
 --   6 hours of sleep AND a same-date evening diary rating stress or exam worry at 4/5 or higher?
+-- Research: Yap et al. 2022 (98 students, 15 days): each hour of sleep below a student's own average raised
+--   next-day stress by 0.11 on a 0-10 scale. Creswell et al. 2023: students averaging under 6 h lost 0.13 GPA.
 -- Each date counts once even when both ratings are high. A short night whose same-date evening diary is missing
 --   is unknown: it is not a match and is counted in short_nights_evening_missing.
 -- Output: one row per listed student; every row (and the single blank row when nobody qualifies) carries
 --   students_in_window = students with any morning diary in the window, and students_listed.
 -- Run in MySQL Workbench as-is: the SET lines are the parameters (the Insights page overrides them).
 -- Default window: Mon 2026-11-09 to Sun 11-15, semester week 10, when second exams fall (19 assessments on the
---   simulated calendar). Of the 12 Monday-start weeks on the simulated data, it lists the most students (4).
---   Most weeks list 0-1 because a match needs three short nights and three high-stress evenings in one week.
---   The earlier default (10-12) listed 1.
+--   simulated calendar). It lists 3 students; across the 12 Monday-start weeks the simulated data lists 0-5
+--   (most in the week of 10-12) because a match needs three short nights and three high-stress evenings.
 
 SET @data_source = 'simulated';  -- 'simulated' or 'pilot'
 SET @window_start = '2026-11-09'; -- first wake date of the 7-day window

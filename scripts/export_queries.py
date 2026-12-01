@@ -41,7 +41,8 @@ def main(dbname):
                          f"**Parameters used:** {params} (data source: {spec['params']['data_source']})  \n"
                          f"**Units and row labels:** {spec['units']}\n\n"
                          f"**Output** ({len(df)} rows):\n\n{md_table(df)}\n\n"
-                         f"*{analytics.interpret(qid, df, spec['params']['data_source'])}*\n")
+                         f"*{analytics.interpret(qid, df, spec['params']['data_source'])}*\n\n"
+                         f"**Published finding:** {spec['research']}\n")
     finally:
         conn.close()
     OUT.write_text("".join(parts))

@@ -28,52 +28,66 @@ SEED = 3200
 
 # ---------------------------------------------------------------- planted effect sizes
 # Sources and the realized values each constant produces are in docs/sources.md ("Generator tuning").
-# Okano = Okano et al. 2019 (88 MIT students, Fitbit sleep vs. chemistry grades). Where no cited source gives a
-# size, the constant is our planning assumption. Minutes are whole minutes; ratings are 1-5 before rounding.
+# Okano = Okano et al. 2019 (88 MIT students, Fitbit sleep vs. chemistry grades); the other studies are named where
+# they are used. Where no cited source gives a size, the constant is our planning assumption. Minutes are whole
+# minutes; ratings are 1-5 before rounding.
 
 # Q1: score % moves with sleep relative to the student's target (per hour of mean nightly deficit).
 # Okano: semester mean sleep vs overall score r = 0.38; week before a quiz r = 0.3-0.4 (3 of 8 quizzes); night
 # before an exam: no relation (all rs < 0.20, n.s.). 7.0 is our reading of r = 0.38 as a slope
 # (0.38 x ~13-pt score SD / 41-min SD of student means). Applying it to week-to-week changes within a student
-# is our planning assumption. Realized: exam-level r = 0.37 (7-night mean), 0.24 (exam morning).
+# is our planning assumption.
 SCORE_PCT_PER_WEEK_DEFICIT_HOUR = 7.0    # mean sleep over the 7 wake dates ending on the exam date
 SCORE_PCT_PER_NIGHT_DEFICIT_HOUR = 0.0   # exam-morning night alone: Okano found no relation
-SCORE_NOISE_SD = 10.0                    # per-result noise, % points; planning assumption, set so the r above lands near Okano's
-WEEK_SLEEP_SHIFT_SD_MIN = 45             # week-to-week time-in-bed swings; gives a 37-min SD of student means (Okano: 41 min)
+SCORE_NOISE_SD = 12.0                    # per-result noise, % points; planning assumption, set so the r above lands near Okano's
+WEEK_SLEEP_SHIFT_SD_MIN = 45             # week-to-week time-in-bed swings; gives a 38-min SD of student means (Okano: 41 min)
+IN_BED_BUFFER_MIN = -15                  # time in bed beyond target + latency; tuned so mean sleep lands near Okano's 7 h 8 min
 
-# Q2: night owls go to bed late and only partly advance bedtime before a pre-9 AM class. Planning assumption.
-OWL_EARLY_CLASS_BED_ADVANCE_MIN = 30
+# Q2: before a pre-9 AM class everyone goes to bed only a little earlier and loses sleep by waking earlier.
+# Yeo et al. 2023 (181 students, actigraphy): before 08:00 classes sleep onset moved 0.38 h (23 min) earlier and
+# offset 1.67 h earlier than on non-school days, so nights were 1.16 h shorter. Night owls fall furthest below
+# target because their usual bedtime is latest.
+EARLY_CLASS_BED_ADVANCE_MIN = 23
 
-# Q3: caffeine after 2 PM on the waking day (incl. after-midnight drinks before bed) lengthens latency.
-# CDC "About Sleep" advises avoiding caffeine in the afternoon or evening (direction only); the 2 PM cutoff and
-# 12 min per 100 mg are planning assumptions.
-LATE_CAFFEINE_LATENCY_MIN_PER_100MG = 12.0
+# Q3: caffeine after 2 PM on the waking day (incl. after-midnight drinks before bed) disturbs that night.
+# Gardiner et al. 2023 meta-analysis: caffeine lengthened sleep onset latency by 9.1 min and wake after sleep onset
+# by 11.8 min, and neither was moderated by dose or timing, so both are flat per late-caffeine night. Their model puts
+# the cutoff for a cup of coffee 8.8 h before bed, about 2 PM for an 11 PM bedtime.
+LATE_CAFFEINE_LATENCY_MIN = 9.1
+LATE_CAFFEINE_WASO_MIN = 11.8
 LATE_CAFFEINE_FROM_HOUR = 14
 
-# Q4 (and Q6): weeks with >= 2 assessments. von der Embse et al. 2018 links high-stakes tests to higher test
-# anxiety (direction only; their pooled effects are "small to moderate"). All sizes here are planning assumptions.
-HEAVY_WEEK_BED_DELAY_MIN = 30            # later bedtime all week
-HEAVY_WEEK_IN_BED_CUT_MIN = 40           # earlier alarm all week
-HEAVY_WEEK_STRESS = 0.9
-HEAVY_WEEK_WORRY = 1.1
-CRAMMER_PRE_EXAM_BED_DELAY_MIN = 90      # crammers, on the 3 nights ending on an assessment date
-PRE_EXAM_BED_DELAY_MIN = 15              # everyone else, same nights
+# Q4 (and Q6): weeks with >= 2 assessments. Zunhammer et al. 2014 (150 students, before / during / after an exam
+# period): time in bed fell by about 0.5 h, bedtime barely moved (23:47 vs 23:50), sleep onset latency rose from
+# 19.6 to 24.3 min, PSQ-20 stress rose from about 32 (mean of the two baselines) to 54 of 100 and caffeine from 4.8 to 7.1 cups a week.
+# Their exam period is the 3 days around one exam; we apply it to the whole heavy week.
+HEAVY_WEEK_BED_DELAY_MIN = 0             # bedtime unchanged
+HEAVY_WEEK_IN_BED_CUT_MIN = 30           # earlier alarm all week
+HEAVY_WEEK_STRESS = 0.9                  # +22 of 100 PSQ-20 points, rescaled to our 1-5 rating (22 x 4 / 100)
+HEAVY_WEEK_LATE_CAFFEINE_X = 1.5         # 7.1 / 4.8 cups a week
+PRE_EXAM_LATENCY_MIN = 5                 # 24.3 - 19.6 min, on the 3 nights ending on an assessment date
+HEAVY_WEEK_WORRY = 1.1                   # planning assumption; von der Embse et al. 2018 give the direction only
+CRAMMER_PRE_EXAM_BED_DELAY_MIN = 90      # planning assumption: crammers, on the 3 nights ending on an assessment date
+PRE_EXAM_BED_DELAY_MIN = 0               # everyone else, same nights: Zunhammer found bedtime unchanged
 
 # Q5: quality lost per hour of that week's bedtime standard deviation.
 # Okano: SD of daily sleep duration vs sleep quality r = -0.51 in males, n.s. in females. 0.4 is a planning
-# assumption tuned to that: realized r(duration SD, quality) = -0.53 per student, Q5 student-week r = -0.39.
+# assumption tuned to that.
 QUALITY_PER_BED_SD_HOUR = 0.4
 
-# Q6: a short night raises that evening's stress and worry. Planning assumption; no cited source gives a size.
-STRESS_PER_SHORT_HOUR = 0.45             # per hour below target on the same wake date
+# Q6: a short night raises that evening's stress and worry. Yap et al. 2022 (98 students, 15 days, EEG sleep):
+# each hour of sleep below the student's own average raised next-day stress by 0.11 on a 0-10 scale, which is 0.044
+# on our 1-5 rating (0.11 x 4 / 10). Worry has no cited size and stays a planning assumption.
+STRESS_PER_SHORT_HOUR = 0.044            # per hour below target on the same wake date
 WORRY_PER_SHORT_HOUR = 0.25
 
-# Missing data: per check-in skip probability, then a separate dropout cutoff. Planning assumptions; the
-# 10-20% target comes from the proposal.
-MISS_BASE = 0.07
+# Missing data: per check-in skip probability, then a separate dropout cutoff. The proposal asks for 10-20% missing.
+# Wrzus & Neubauer 2023 (EMA meta-analysis) found 79% average compliance, so we aim at the top of that range.
+# Zunhammer et al. 2014 lost 15% of students between the start and the end of a semester, hence 15 dropouts.
+MISS_BASE = 0.09
 MISS_AFTER_SHORT = 0.15                  # the morning/evening of a wake date with < 6 h sleep
 MISS_NEAR_EXAM = 0.06                    # within a day of an assessment
-DROPOUT_STUDENTS = 8
+DROPOUT_STUDENTS = 15
 DROPOUT_DAY_RANGE = (35, 69)             # cutoff falls in weeks 6-10; nothing is logged on/after it
 
 # ---------------------------------------------------------------- calendar and population
@@ -171,7 +185,7 @@ def make_students(rng, sections):
             dob=DOB_RANGE[0] + timedelta(rng.randrange((DOB_RANGE[1] - DOB_RANGE[0]).days + 1)),
             sections=[rng.choice(by_course[c]) for c in rng.sample(range(len(COURSES)), 4)],
             bed=a["bed"] + rng.gauss(0, 20), bed_sd=a["bed_sd"], base_lat=lat,
-            in_bed=target + lat + 30 + a["in_bed_extra"] + rng.gauss(0, 15),
+            in_bed=target + lat + IN_BED_BUFFER_MIN + a["in_bed_extra"] + rng.gauss(0, 15),
             drink_p=0.15 if light else a["drink_p"], late_p=0.05 if light else a["late_p"],
             morning_drinks=rng.sample(MORNING_DRINKS, 2), late_drinks=rng.sample(LATE_DRINKS, 2),
             awak_p=rng.uniform(0.1, 0.45), q_offset=rng.gauss(0, 0.3), stress=rng.uniform(1.6, 2.8),
@@ -181,7 +195,7 @@ def make_students(rng, sections):
 
 # ---------------------------------------------------------------- 2-3. nights, diaries, scores
 
-def simulate(rng, st, sections, mg):
+def simulate(rng, st, sections):
     """Fills st['nights'] (wake date -> dict), st['evenings'], st['drinks'] and st['results']."""
     commit, assess = {}, []  # earliest commitment per date (minutes after midnight); enrolled assessments
     for si in st["sections"]:
@@ -210,11 +224,12 @@ def simulate(rng, st, sections, mg):
         if w in heavy:
             bed += HEAVY_WEEK_BED_DELAY_MIN
             in_bed -= HEAVY_WEEK_IN_BED_CUT_MIN
-        if any(d + timedelta(k) in assess_dates for k in range(3)):
+        pre_exam = any(d + timedelta(k) in assess_dates for k in range(3))
+        if pre_exam:
             bed += CRAMMER_PRE_EXAM_BED_DELAY_MIN if crammer else PRE_EXAM_BED_DELAY_MIN
         c = commit.get(d)
-        if owl and c is not None and c < 9 * 60:
-            bed -= OWL_EARLY_CLASS_BED_ADVANCE_MIN
+        if c is not None and c < 9 * 60:
+            bed -= EARLY_CLASS_BED_ADVANCE_MIN
         bed = round(clamp(bed, 510, 990))                    # 8:30 PM .. 4:30 AM, minutes after noon of d-1
         wake = bed - 720 + in_bed                            # minutes after midnight of d
         if c is not None:
@@ -223,7 +238,7 @@ def simulate(rng, st, sections, mg):
         in_bed_min = wake + 720 - bed
 
         # Drinks between the previous wake and this bedtime ("day" d-1).
-        late_mg = 0.0
+        late = False
         if i > 0:
             prev = d - timedelta(1)
             prev_wake = nights[prev]["wake"]
@@ -231,18 +246,17 @@ def simulate(rng, st, sections, mg):
                 for _ in range(rng.choice((1, 1, 2))):
                     t = rng.uniform(prev_wake + 10, min(prev_wake + 240, 13 * 60 + 50))
                     drinks.append((at(prev, t), rng.choice(st["morning_drinks"]), rng.choice((1, 1, 1, 2))))
-            if rng.random() < st["late_p"] + (0.15 if w in heavy else 0):
+            if rng.random() < st["late_p"] * (HEAVY_WEEK_LATE_CAFFEINE_X if w in heavy else 1):
                 t = rng.uniform(LATE_CAFFEINE_FROM_HOUR * 60, bed + 720 - 30)  # minutes after midnight of d-1
                 name, servings = rng.choice(st["late_drinks"]), rng.choice((1, 1, 1, 1.5))
                 drinks.append((at(prev, t), name, servings))
-                late_mg += mg[name] * servings
+                late = True
 
-        latency = st["base_lat"] * rng.lognormvariate(0, 0.35) + late_mg / 100 * LATE_CAFFEINE_LATENCY_MIN_PER_100MG
-        if d in assess_dates:
-            latency += 8
+        latency = (st["base_lat"] * rng.lognormvariate(0, 0.35) + LATE_CAFFEINE_LATENCY_MIN * late
+                   + PRE_EXAM_LATENCY_MIN * pre_exam)
         latency = round(clamp(latency, 1, 120))
-        awakenings = sum(rng.random() < st["awak_p"] for _ in range(4))
-        awake = sum(rng.randint(2, 12) for _ in range(awakenings))
+        awakenings = sum(rng.random() < st["awak_p"] for _ in range(4)) + late
+        awake = sum(rng.randint(2, 12) for _ in range(awakenings)) + round(LATE_CAFFEINE_WASO_MIN * late)
         awake = min(awake, max(0, in_bed_min - 60 - latency))
         latency = min(latency, in_bed_min - 60 - awake)
         nights[d] = dict(bed=bed, wake=wake, latency=latency, awakenings=awakenings, awake=awake,
@@ -322,7 +336,6 @@ def seed(conn, seed_value=SEED):
     rng = random.Random(seed_value)
     bev = {r["name"]: (r["beverage_id"], float(r["caffeine_mg_per_serving"]))
            for r in db.rows(conn, "SELECT name, beverage_id, caffeine_mg_per_serving FROM Beverage")}
-    mg = {name: v[1] for name, v in bev.items()}
 
     sections = make_schedule(rng)
     difficulty = [rng.gauss(0, 4) for _ in COURSES]  # one per course, shared by its sections
@@ -330,7 +343,7 @@ def seed(conn, seed_value=SEED):
         sec["difficulty"] = difficulty[sec["course"]]
     students = make_students(rng, sections)
     for st in students:
-        simulate(rng, st, sections, mg)
+        simulate(rng, st, sections)
     drop_checkins(rng, students)
 
     with db.transaction(conn) as cur:
