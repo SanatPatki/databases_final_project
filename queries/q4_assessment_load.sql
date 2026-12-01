@@ -1,6 +1,8 @@
 -- Q4 · Assessment load
 -- Question: In weeks with @heavy_min or more assessments, do students sleep less and report more stress and
 --   exam worry than in lighter weeks?
+-- Research: Zunhammer et al. 2014 (150 students): during an exam period students spent about 0.5 h less in
+--   bed and perceived stress (PSQ-20) rose from 34 to 54 of 100.
 -- Unit: one student-week (Monday-Sunday) with at least one morning diary. The load is the number of distinct
 --   assessments (any type) in the student's enrolled sections that start that week, including zero.
 -- Morning diaries, evening diaries and assessments are aggregated separately and then joined, so the number of

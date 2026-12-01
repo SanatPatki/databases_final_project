@@ -56,6 +56,12 @@ def _literal(text):
     return float(text) if "." in text else int(text)
 
 
+def _comment(sql, label):
+    """Text of the `-- <label>:` comment block, continuation lines joined; "" if absent."""
+    match = re.search(rf"^-- {label}: (.*(?:\n--   .*)*)", sql, re.MULTILINE)
+    return re.sub(r"\n--\s+", " ", match[1]) if match else ""
+
+
 def _load(spec):
     spec["sql"] = (QUERY_DIR / spec["file"]).read_text()
     spec["params"], selects = {}, []
@@ -68,9 +74,8 @@ def _load(spec):
     if len(selects) != 1 or "data_source" not in spec["params"]:
         raise ValueError(f"{spec['file']}: expected SET @data_source and exactly one SELECT")
     spec["select"] = selects[0]
-    # Shown on the Insights page: the file's "-- Question:" comment and each SET line's trailing comment.
-    question = re.search(r"^-- Question: (.*(?:\n--   .*)*)", spec["sql"], re.MULTILINE)
-    spec["question"] = re.sub(r"\n--\s+", " ", question[1]) if question else ""
+    # Shown on the Insights page: the "-- Question:" and "-- Research:" comments and each SET line's trailing comment.
+    spec["question"], spec["research"] = _comment(spec["sql"], "Question"), _comment(spec["sql"], "Research")
     spec["param_help"] = dict(re.findall(r"^SET\s+@(\w+)\s*=.*?;\s*--\s*(.+)$", spec["sql"], re.MULTILINE))
 
 

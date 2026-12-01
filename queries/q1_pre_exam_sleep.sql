@@ -2,6 +2,9 @@
 -- Question: When a student scores above or below their own average exam percentage, how is that related to
 --   (a) their mean sleep over the 7 wake dates ending on exam day and (b) their sleep on the exam morning?
 --   Both measures are compared on the same eligible exams.
+-- Research: Okano et al. 2019 (88 MIT students, Fitbit): sleep over the week before a quiz went with scores
+--   (r = 0.3-0.4) but the night before a test did not (all r < 0.20). Creswell et al. 2023 (557 first-years):
+--   each extra hour of nightly sleep early in term went with +0.07 end-of-term GPA.
 -- Eligible exam: a scored exam with >= @min_nights logged nights among the 7 wake dates ending on exam day
 --   and a morning diary on the exam date. Eligible student: >= 2 eligible exams.
 -- score deviation = exam percentage - the student's mean percentage over their eligible exams (percentage points).

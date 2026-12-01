@@ -298,6 +298,8 @@ class QueryTest(DatabaseTest):
                          "caffeine after this time on the waking day is late")
         for qid, spec in analytics.QUERIES.items():
             self.assertTrue(spec["question"], qid)
+            self.assertTrue(spec["research"], qid)
+            self.assertNotIn("--", spec["research"], qid)
             self.assertEqual(set(spec["param_help"]), set(spec["params"]), qid)  # every parameter has help text
 
     def test_interpretations(self):

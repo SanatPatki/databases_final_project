@@ -1,6 +1,8 @@
 -- Q3 · Caffeine timing and sleep latency
 -- Question: Within the same students, do nights after late caffeine take longer to fall asleep than nights
 --   after earlier-only caffeine?
+-- Research: Gardiner et al. 2023 meta-analysis: caffeine lengthened time to fall asleep by 9.1 min and cut
+--   total sleep by 45 min; a cup of coffee should come at least 8.8 h before bed.
 -- Each morning diary is paired with the caffeinated drinks logged after the previous wake time and before this
 --   bedtime. The previous wake comes from the diary on the previous wake date; if that diary is missing the
 --   drink window is unknown and the night is skipped.

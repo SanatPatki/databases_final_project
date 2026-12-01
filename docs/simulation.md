@@ -6,8 +6,8 @@ simulated results show that the queries detect planted patterns, not findings ab
 - Seed: `3200`; semester Fall 2026, 2026-09-07 (Mon) to 2026-11-29 (Sun), 12 weeks
 - Archetypes: crammer 25, early 15, night_owl 25, steady 35
 - Sections: 40 (12 meet before 9 AM)
-- Check-ins: 14463 of 16800 possible (morning + evening per student-date); realized missing rate **13.9%** (skips alone, non-dropouts: 11.0%)
-- Dropouts: 8 students stop logging on: sim091 2026-10-12, sim077 2026-10-16, sim068 2026-10-27, sim023 2026-10-29, sim052 2026-11-01, sim071 2026-11-01, sim094 2026-11-03, sim003 2026-11-13
+- Check-ins: 13519 of 16800 possible (morning + evening per student-date); realized missing rate **19.5%** (skips alone, non-dropouts: 14.1%)
+- Dropouts: 15 students stop logging on: sim040 2026-10-12, sim032 2026-10-13, sim074 2026-10-15, sim004 2026-10-17, sim021 2026-10-19, sim055 2026-10-19, sim070 2026-10-20, sim100 2026-10-22, sim052 2026-10-23, sim053 2026-10-29, sim072 2026-11-02, sim014 2026-11-06, sim065 2026-11-06, sim016 2026-11-11, sim050 2026-11-15
 
 ## Row counts
 
@@ -20,17 +20,17 @@ simulated results show that the queries detect planted patterns, not findings ab
 | Class_Meeting | 102 |
 | Assessment | 141 |
 | Assessment_Result | 1401 |
-| Checkin | 14463 |
-| Morning_Checkin | 7197 |
-| Evening_Checkin | 7266 |
-| Study_Log | 14601 |
+| Checkin | 13519 |
+| Morning_Checkin | 6769 |
+| Evening_Checkin | 6750 |
+| Study_Log | 13737 |
 | Beverage | 6 |
-| Caffeine_Log | 8447 |
+| Caffeine_Log | 8080 |
 | Bedtime_Recommendation | 0 |
 | Sleep_Guideline | 2 |
 | Campus_Resource | 3 |
 | Alert_Rule | 1 |
-| Alert | 25 |
+| Alert | 78 |
 
 ## Pattern sanity checks
 
@@ -38,9 +38,9 @@ The official Q1-Q6 queries (`queries/`) with their default parameters, as `sanit
 
 | Query | Result | Direction holds |
 |---|---|---|
-| Q1 | On 936 exams from 100 students, each extra hour of 7-night mean sleep went with +2.2 points versus the student's own average, compared with +0.4 points per hour of exam-morning sleep. | yes |
-| Q2 | 78% of 18 night owls with a pre-9 AM class averaged below their sleep target that week, versus 68% of 79 other students. | yes |
-| Q3 | Across 100 students with both kinds of nights, late-caffeine nights took 10.4 minutes longer to fall asleep on average (26.9 vs 16.5 min). | yes |
-| Q4 | Heavy weeks (398 student-weeks) averaged 7h 12m of sleep with stress 3.7/5 and worry 3.5/5, versus 7h 51m, 2.5/5 and 2.0/5 in 768 lighter weeks. | yes |
-| Q5 | The most regular student-weeks (bedtime SD about 18 min) averaged sleep quality 3.89/5, versus 3.35/5 for the least regular (about 79 min). | yes |
-| Q6 | 4 of 93 students who logged sleep in this window had repeated short nights followed by a high-stress or high-worry evening; short nights without an evening diary count as unknown, not as matches. | yes |
+| Q1 | On 857 exams from 99 students, each extra hour of 7-night mean sleep went with +2.5 points versus the student's own average, compared with +0.8 points per hour of exam-morning sleep. | yes |
+| Q2 | 100% of 16 night owls with a pre-9 AM class averaged below their sleep target that week, versus 82% of 79 other students. | yes |
+| Q3 | Across 99 students with both kinds of nights, late-caffeine nights took 9.1 minutes longer to fall asleep on average (26.6 vs 17.5 min). | yes |
+| Q4 | Heavy weeks (376 student-weeks) averaged 6h 53m of sleep with stress 3.3/5 and worry 3.5/5, versus 7h 19m, 2.3/5 and 2.1/5 in 754 lighter weeks. | yes |
+| Q5 | The most regular student-weeks (bedtime SD about 20 min) averaged sleep quality 3.69/5, versus 3.09/5 for the least regular (about 81 min). | yes |
+| Q6 | 3 of 87 students who logged sleep in this window had repeated short nights followed by a high-stress or high-worry evening; short nights without an evening diary count as unknown, not as matches. | yes |

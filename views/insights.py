@@ -64,6 +64,8 @@ with st.container(border=True, key="card_result"):
     st.caption(question)
     with st.container(key="finding"):
         st.markdown(f"**{analytics.interpret(qid, df, source)}**")
+    st.caption(f"**Published finding.** {spec['research']} The simulated semester is tuned to these numbers "
+               f"(docs/sources.md).")
 
     charted = df[df[chart["n"]].fillna(0) > 0]
     if charted.empty:
