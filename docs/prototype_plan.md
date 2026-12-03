@@ -3,16 +3,16 @@
 **CS3200 · Group 29 · Fall 2026**  
 **Team:** Rishi Duvvuru, Vibhu Gangina, Nikhil Vanama, Sanat Patki
 
-Build a local Streamlit app backed by MySQL 8. The presentation should answer one student's question: **“I have an exam tomorrow. When should I go to bed, and how has this week gone?”** Let the audience watch the answer change after a real database write. Then switch to a semester of simulated records to show what the same schema can answer across students.
+Build a local Streamlit app backed by MySQL 8. The presentation should answer one student's question: "I have an exam tomorrow. When should I go to bed, and how has this week gone?" Let the audience watch the answer change after a real database write. Then switch to a semester of simulated records to show what the same schema can answer across students.
 
 ## What counts toward the grade
 
-Rested follows Prof. Rachlin’s **application prototype** track. Mock data, including AI-generated records, is allowed. The guidelines expect roughly 7–10 or more tables including join tables, and five or six substantial queries. The proposal commits to 18 tables and six queries. There is no minimum row count. Generate enough variety for each query to show a meaningful comparison. Use the proposal’s primary reference sources and keep Kaggle out of the data pipeline. Stored programs are optional for the course. Keep the proposed function and trigger because both have visible effects in the demo.
+Rested follows Prof. Rachlin's application prototype track. Mock data, including AI-generated records, is allowed. The guidelines expect roughly 7–10 or more tables including join tables, and five or six substantial queries. The proposal commits to 18 tables and six queries. There is no minimum row count. Generate enough variety for each query to show a meaningful comparison. Use the proposal's primary reference sources and keep Kaggle out of the data pipeline. Stored programs are optional for the course. Keep the proposed function and trigger because both have visible effects in the demo.
 
 | Rubric category | Weight | Evidence Group 29 should prepare |
 |---|---:|---|
-| Motivation and significance | 25% | Open with a familiar decision during exam week. Explain why an earlier exam changes tonight’s plan and why a student might want to compare habits over time. Use the studies cited in the proposal for background. |
-| Presentation | 25% | Prepare six readable slides, including a dedicated EER slide. Capture the app’s before/after states so the submitted PDF tells the whole story on its own. |
+| Motivation and significance | 25% | Open with a familiar decision during exam week. Explain why an earlier exam changes tonight's plan and why a student might want to compare habits over time. Use the studies cited in the proposal for background. |
+| Presentation | 25% | Prepare six readable slides, including a dedicated EER slide. Capture the app's before/after states so the submitted PDF tells the whole story on its own. |
 | Database design | 25% | Show section-level enrollment, keys and cardinalities, and the Checkin specialization. Explain how one student can take several sections and submit distinct morning and evening records on the same date. |
 | Functionality and capability | 25% | Demonstrate one persisted diary, one trigger-generated alert and one recalculated bedtime. Supply executable SQL and actual result rows for all six analytical questions. |
 
@@ -22,7 +22,7 @@ Use a fictional student enrolled in a section with a 10:00 AM Wednesday class. S
 
 | Presenter action | Expected result |
 |---|---|
-| Open Today | The next commitment is Wednesday’s 10:00 AM class. A 60-minute wake-up buffer gives a 9:00 AM wake time and a 1:00 AM Wednesday bedtime. Display both date and time. |
+| Open Today | The next commitment is Wednesday's 10:00 AM class. A 60-minute wake-up buffer gives a 9:00 AM wake time and a 1:00 AM Wednesday bedtime. Display both date and time. |
 | Enter a Tuesday diary with bedtime Tuesday 12:40 AM, wake Tuesday 6:45 AM, 15 minutes to fall asleep and 10 awake overnight | 365 minutes in bed minus 25 awake gives **340 minutes asleep (5h 40m)**. The three logged nights now total **6h 45m below target**. |
 | Open the new supportive alert, then refresh | Exactly one alert links to the seeded Northeastern resource. The same diary and alert survive a refresh. |
 | Add an 8:00 AM Wednesday exam in the student's section and recalculate | The exam becomes the earliest commitment. Wake time moves to 7:00 AM and bedtime to **11:00 PM Tuesday**. The recommendation history retains both calculations. |
@@ -40,7 +40,7 @@ Use Python, Streamlit, a MySQL connector and pandas for rendering query results.
 
 ## Database contract
 
-Retain all **18 tables** from the proposal. Use integer primary keys, foreign keys on every relationship and InnoDB transactions. The four relationship tables are Enrollment, Assessment_Result, Study_Log and Caffeine_Log.
+Retain all 18 tables from the proposal. Use integer primary keys, foreign keys on every relationship and InnoDB transactions. The four relationship tables are Enrollment, Assessment_Result, Study_Log and Caffeine_Log.
 
 | Tables | Keys and fields that drive the demo |
 |---|---|
@@ -54,8 +54,8 @@ Retain all **18 tables** from the proposal. Use integer primary keys, foreign ke
 **SQL behavior to implement first**
 
 1. Create a nightly view with one row per morning diary. Compute sleep minutes as minutes between bed and wake minus latency and awake minutes overnight. Reject a wake before bedtime or a negative result. Compute shortfall as the greater of zero and target minus sleep. Sum over the selected seven wake dates and display coverage as logged nights out of seven. Derive age on the relevant date from DOB.
-2. Expand enrolled meetings for tomorrow’s weekday within the semester and union them with tomorrow’s enrolled assessments. Select the earliest timestamp. Pass it, the sleep target and chronotype to a bedtime function. Proposed demo convention: subtract a 60-minute morning buffer and the target, then allow 15 additional minutes to wind down for a night owl. Label this as a configurable planning assumption. With no commitment, show a free morning and request a preferred wake time before calculating. Save on explicit calculation only.
-3. Add an AFTER INSERT trigger on Morning_Checkin. Look up the active rule, read the preceding dated morning records and insert one alert when the new record first reaches the configured streak. For the demo, “consecutive” means consecutive wake dates. A missing date or a night of at least six hours breaks the streak. A fourth short night keeps the same alert. In the first release accept new morning logs in chronological order per student, serialize writes on the student row and keep submitted morning diaries read-only. This keeps streak history consistent. Load seed diaries oldest first.
+2. Expand enrolled meetings for tomorrow's weekday within the semester and union them with tomorrow's enrolled assessments. Select the earliest timestamp. Pass it, the sleep target and chronotype to a bedtime function. Proposed demo convention: subtract a 60-minute morning buffer and the target, then allow 15 additional minutes to wind down for a night owl. Label this as a configurable planning assumption. With no commitment, show a free morning and request a preferred wake time before calculating. Save on explicit calculation only.
+3. Add an AFTER INSERT trigger on Morning_Checkin. Look up the active rule, read the preceding dated morning records and insert one alert when the new record first reaches the configured streak. For the demo, "consecutive" means consecutive wake dates. A missing date or a night of at least six hours breaks the streak. A fourth short night keeps the same alert. In the first release accept new morning logs in chronological order per student, serialize writes on the student row and keep submitted morning diaries read-only. This keeps streak history consistent. Load seed diaries oldest first.
 4. Use parameterized SQL in Streamlit. Roll back the whole form if its child row fails. Filter the selected data source before aggregation and scope individual views by student ID. Index logs by student/date and assessments by section/start time.
 
 ## Data and query plan
@@ -73,7 +73,7 @@ Generate 100 students ages 18–23 across 12 weeks, about 25 courses, 1–2 sect
 | Q5 · Bedtime regularity | Convert each bedtime to minutes since the preceding noon to handle midnight. Per student/week compute bedtime standard deviation and mean quality with ≥4 nights. Plot spread against quality. | 11:55 PM and 12:05 AM should differ by 10 minutes. More variable seeded weeks should tend toward lower quality. |
 | Q6 · Repeated short sleep and stress | In a selected seven-day window count wake dates with <6 hours and same-date evening stress or worry ≥4/5. List students with ≥3 matched dates and show matched-day count. | Count each date once even when both ratings are high. An absent evening diary is unknown. The live alert remains a separate sleep-only rule. |
 
-Label simulated charts **“Patterns built into the generator.”** Show the eligible sample size alongside each result, including empty results. Treat missing diaries as unknown. The proposed thresholds above are analysis choices the team can revise before collecting pilot data.
+Label simulated charts "Patterns built into the generator." Show the eligible sample size alongside each result, including empty results. Treat missing diaries as unknown. The proposed thresholds above are analysis choices the team can revise before collecting pilot data.
 
 ## Build order for four teammates
 
@@ -93,9 +93,9 @@ The handout calls for about five or six slides. Five minutes is a rehearsal targ
 | Slide | Time | What the audience sees and hears |
 |---|---|---|
 | 1 · Why Rested? | 0:00–0:35 | A student expects a 10 AM class and learns of an 8 AM exam. Introduce the decision the app helps them make. |
-| 2 · How the database represents a student’s week | 0:35–1:20 | Dedicate the slide to a readable EER diagram of the implemented schema. Group the 18 tables by purpose, label PKs/FKs and cardinalities, and show the morning/evening specialization. Trace the path from Student through Enrollment to a section’s assessments. |
+| 2 · How the database represents a student's week | 0:35–1:20 | Dedicate the slide to a readable EER diagram of the implemented schema. Group the 18 tables by purpose, label PKs/FKs and cardinalities, and show the morning/evening specialization. Trace the path from Student through Enrollment to a section's assessments. |
 | 3 · The third short night | 1:20–2:15 | Show the morning form and resulting dashboard. Submit the fixture diary live if time permits. Point to the calculated 5h 40m and the single alert. |
-| 4 · Tomorrow’s exam changes tonight’s plan | 2:15–3:05 | Show recommendation history before and after adding the exam. Explain how comparing class and assessment start times moves bedtime two hours earlier. |
+| 4 · Tomorrow's exam changes tonight's plan | 2:15–3:05 | Show recommendation history before and after adding the exam. Explain how comparing class and assessment start times moves bedtime two hours earlier. |
 | 5 · What can the database tell us? | 3:05–4:15 | Use the actual Q3 result. Show the two latency values, units, eligible student count and simulated-data label. Explain the within-student comparison and why linking a drink to the correct night matters. |
 | 6 · What we learned and how we used AI | 4:15–5:00 | Explain what the simulated result demonstrates and any limits of the pilot. Give a concrete example of AI assistance and the check a teammate performed, such as testing generated SQL on a hand-calculated overnight diary. Report only work actually done. |
 
@@ -108,6 +108,6 @@ The handout calls for about five or six slides. Five minutes is a rehearsal targ
 | Supporting code ZIP | Suggested filename: `group29_code.zip`. Include app, SQL, seed generator, reference data, dependency list, README and AI-use log. Have a second teammate unzip it and reproduce the demo and query outputs. |
 | Database backup ZIP, if manageable | Suggested filename: `group29_database.zip`. Dump the reproducible demo database, including views, functions and triggers. Restore into a fresh database and rerun the demo checks. Use simulated records for the shared backup. |
 
-The submission owner uploads both PDFs separately, adds the supporting archive(s), and verifies that **Rishi Duvvuru, Vibhu Gangina, Nikhil Vanama and Sanat Patki** all appear on the group submission. A second teammate checks the uploaded filenames and opens both PDFs before the posted deadline. The guidelines rule out late email submissions.
+The submission owner uploads both PDFs separately, adds the supporting archive(s), and verifies that Rishi Duvvuru, Vibhu Gangina, Nikhil Vanama and Sanat Patki all appear on the group submission. A second teammate checks the uploaded filenames and opens both PDFs before the posted deadline. The guidelines rule out late email submissions.
 
 If time is tight, use a shared table renderer for the six queries and spend the remaining time on readable query outputs and the EER slide. Keep screenshots from the rehearsed demo in slides 3 and 4 so the presentation still works offline if the app fails.
