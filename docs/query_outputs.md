@@ -1,6 +1,6 @@
 # Group 29 · Rested · Q1-Q6 queries and output
 
-Database `rested`, generated 2026-11-28 15:46 by `scripts/export_queries.py` with each file's default parameters. The Insights page runs the identical SELECT.
+Database `rested`, generated 2026-12-03 14:19 by `scripts/export_queries.py` with each file's default parameters. The Insights page runs the identical SELECT.
 
 ## Q1 · Pre-exam sleep and exam scores
 
@@ -9,6 +9,9 @@ Database `rested`, generated 2026-11-28 15:46 by `scripts/export_queries.py` wit
 -- Question: When a student scores above or below their own average exam percentage, how is that related to
 --   (a) their mean sleep over the 7 wake dates ending on exam day and (b) their sleep on the exam morning?
 --   Both measures are compared on the same eligible exams.
+-- Research: Okano et al. 2019 (88 MIT students, Fitbit): sleep over the week before a quiz went with scores
+--   (r = 0.3-0.4) but the night before a test did not (all r < 0.20). Creswell et al. 2023 (557 first-years):
+--   each extra hour of nightly sleep early in term went with +0.07 end-of-term GPA.
 -- Eligible exam: a scored exam with >= @min_nights logged nights among the 7 wake dates ending on exam day
 --   and a morning diary on the exam date. Eligible student: >= 2 eligible exams.
 -- score deviation = exam percentage - the student's mean percentage over their eligible exams (percentage points).
@@ -86,6 +89,8 @@ ORDER BY m.ord;
 
 *On 936 exams from 100 students, each extra hour of 7-night mean sleep went with +2.2 points versus the student's own average, compared with +0.4 points per hour of exam-morning sleep.*
 
+**Published finding:** Okano et al. 2019 (88 MIT students, Fitbit): sleep over the week before a quiz went with scores (r = 0.3-0.4) but the night before a test did not (all r < 0.20). Creswell et al. 2023 (557 first-years): each extra hour of nightly sleep early in term went with +0.07 end-of-term GPA.
+
 ## Q2 · Who fell below target?
 
 ```sql
@@ -93,6 +98,8 @@ ORDER BY m.ord;
 -- Question: In the Monday-Sunday week starting @week_start, which students' mean logged sleep fell below their
 --   own nightly target, and is that more common among night owls enrolled in a class meeting that starts
 --   before 9:00 AM than among all other students?
+-- Research: Yeo et al. 2023 (181 students, actigraphy): before 08:00 classes students went to bed only 23 min
+--   earlier but woke 1.67 h earlier, so they slept 1.16 h less than on days without class.
 -- Eligible student: >= @min_nights logged nights (wake dates) in the week. Missing nights are unknown, not zero.
 -- "Pre-9 AM class": an enrolled section has a Class_Meeting starting before @early_before whose semester bounds
 --   overlap the week. Output: one row per group, with the eligible denominator and the below-target students.
@@ -151,12 +158,16 @@ ORDER BY g.ord;
 
 *78% of 18 night owls with a pre-9 AM class averaged below their sleep target that week, versus 68% of 79 other students.*
 
+**Published finding:** Yeo et al. 2023 (181 students, actigraphy): before 08:00 classes students went to bed only 23 min earlier but woke 1.67 h earlier, so they slept 1.16 h less than on days without class.
+
 ## Q3 · Caffeine timing and sleep latency
 
 ```sql
 -- Q3 · Caffeine timing and sleep latency
 -- Question: Within the same students, do nights after late caffeine take longer to fall asleep than nights
 --   after earlier-only caffeine?
+-- Research: Gardiner et al. 2023 meta-analysis: caffeine lengthened time to fall asleep by 9.1 min and cut
+--   total sleep by 45 min; a cup of coffee should come at least 8.8 h before bed.
 -- Each morning diary is paired with the caffeinated drinks logged after the previous wake time and before this
 --   bedtime. The previous wake comes from the diary on the previous wake date; if that diary is missing the
 --   drink window is unknown and the night is skipped.
@@ -230,12 +241,16 @@ ORDER BY c.ord;
 
 *Across 100 students with both kinds of nights, late-caffeine nights took 10.4 minutes longer to fall asleep on average (26.9 vs 16.5 min).*
 
+**Published finding:** Gardiner et al. 2023 meta-analysis: caffeine lengthened time to fall asleep by 9.1 min and cut total sleep by 45 min; a cup of coffee should come at least 8.8 h before bed.
+
 ## Q4 · Assessment load
 
 ```sql
 -- Q4 · Assessment load
 -- Question: In weeks with @heavy_min or more assessments, do students sleep less and report more stress and
 --   exam worry than in lighter weeks?
+-- Research: Zunhammer et al. 2014 (150 students): during an exam period students spent about 0.5 h less in
+--   bed and perceived stress (PSQ-20) rose from 34 to 54 of 100.
 -- Unit: one student-week (Monday-Sunday) with at least one morning diary. The load is the number of distinct
 --   assessments (any type) in the student's enrolled sections that start that week, including zero.
 -- Morning diaries, evening diaries and assessments are aggregated separately and then joined, so the number of
@@ -303,11 +318,15 @@ ORDER BY g.heavy DESC;
 
 *Heavy weeks (398 student-weeks) averaged 7h 12m of sleep with stress 3.7/5 and worry 3.5/5, versus 7h 51m, 2.5/5 and 2.0/5 in 768 lighter weeks.*
 
+**Published finding:** Zunhammer et al. 2014 (150 students): during an exam period students spent about 0.5 h less in bed and perceived stress (PSQ-20) rose from 34 to 54 of 100.
+
 ## Q5 · Bedtime regularity and sleep quality
 
 ```sql
 -- Q5 · Bedtime regularity and sleep quality
 -- Question: In weeks when a student's bedtime varies more from night to night, is their sleep quality lower?
+-- Research: Okano et al. 2019: night-to-night variation in sleep went with lower grades (r = -0.36) and, in
+--   male students, lower sleep quality (r = -0.51).
 -- Each bedtime is converted to minutes since the preceding noon so that 11:55 PM (715) and 12:05 AM (725)
 --   are 10 minutes apart. Unit: one student-week (Monday-Sunday, by wake date) with >= @min_nights diaries.
 --   Spread = population standard deviation of that week's bedtimes (minutes); quality = mean 1-5 rating.
@@ -361,12 +380,16 @@ ORDER BY q.quartile;
 
 *The most regular student-weeks (bedtime SD about 18 min) averaged sleep quality 3.89/5, versus 3.35/5 for the least regular (about 79 min).*
 
+**Published finding:** Okano et al. 2019: night-to-night variation in sleep went with lower grades (r = -0.36) and, in male students, lower sleep quality (r = -0.51).
+
 ## Q6 · Repeated short sleep and stress
 
 ```sql
 -- Q6 · Repeated short sleep and stress
 -- Question: In the 7 wake dates starting @window_start, which students had at least @min_dates dates with under
 --   6 hours of sleep AND a same-date evening diary rating stress or exam worry at 4/5 or higher?
+-- Research: Yap et al. 2022 (98 students, 15 days): each hour of sleep below a student's own average raised
+--   next-day stress by 0.11 on a 0-10 scale. Creswell et al. 2023: students averaging under 6 h lost 0.13 GPA.
 -- Each date counts once even when both ratings are high. A short night whose same-date evening diary is missing
 --   is unknown: it is not a match and is counted in short_nights_evening_missing.
 -- Output: one row per listed student; every row (and the single blank row when nobody qualifies) carries
@@ -434,3 +457,5 @@ ORDER BY p.matched_dates DESC, s.pseudonym;
 | sim047 | night_owl | 3 | 3 | 0 | 93 | 4 |
 
 *4 of 93 students who logged sleep in this window had repeated short nights followed by a high-stress or high-worry evening; short nights without an evening diary count as unknown, not as matches.*
+
+**Published finding:** Yap et al. 2022 (98 students, 15 days): each hour of sleep below a student's own average raised next-day stress by 0.11 on a 0-10 scale. Creswell et al. 2023: students averaging under 6 h lost 0.13 GPA.

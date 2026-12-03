@@ -9,8 +9,9 @@
 --   students_in_window = students with any morning diary in the window, and students_listed.
 -- Run in MySQL Workbench as-is: the SET lines are the parameters (the Insights page overrides them).
 -- Default window: Mon 2026-11-09 to Sun 11-15, semester week 10, when second exams fall (19 assessments on the
---   simulated calendar). It lists 3 students; across the 12 Monday-start weeks the simulated data lists 0-5
---   (most in the week of 10-12) because a match needs three short nights and three high-stress evenings.
+--   simulated calendar). Of the 12 Monday-start weeks on the simulated data, it lists the most students (4).
+--   Most weeks list 0-1 because a match needs three short nights and three high-stress evenings in one week.
+--   The earlier default (10-12) listed 1.
 
 SET @data_source = 'simulated';  -- 'simulated' or 'pilot'
 SET @window_start = '2026-11-09'; -- first wake date of the 7-day window
