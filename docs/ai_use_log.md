@@ -13,4 +13,4 @@ We wrote the schema, triggers, Q1–Q6 queries and app logic ourselves. We used 
 | 11-28 | Form boilerplate for sign-up and add class/assessment; debugging the catch-up logging | 47 tests pass; full flow run in a browser |
 | 11-29 | UI mockups and CSS for the dark theme | Checked at desktop and phone width |
 | 11-30 | HTML/CSS chart markup; diagnosing a stylesheet Streamlit was dropping | Tests pass |
-| 12-03 | Help rebasing PR #9 and restoring the original generator | Rebuilt data matches `rested` exactly |
+
