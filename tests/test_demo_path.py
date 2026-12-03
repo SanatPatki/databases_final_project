@@ -143,6 +143,30 @@ class DemoPathTest(DatabaseTest):
                               datetime(2026, 10, 20, 7, 0), 0, 0, 0, 6, 3)
         self.assertEqual(self.counts(), before)
 
+    def test_target_change_keeps_past_shortfall(self):
+        checkin_id = tuesday_diary(self.conn, self.student_id)  # 340 min against the 480 target
+        with db.transaction(self.conn) as cur:
+            cur.execute("UPDATE Student SET target_min = 420 WHERE student_id = %s", (self.student_id,))
+        self.assertEqual(self.scalar("SELECT CONCAT(target_min, ',', shortfall_min) FROM v_nightly_sleep"
+                                     " WHERE checkin_id = %s", (checkin_id,)), "480,140")
+
+    def test_subtype_row_must_match_its_checkin_kind(self):
+        cur = self.conn.cursor()
+        cur.execute("INSERT INTO Checkin (student_id, log_date, kind) VALUES (%s, %s, 'evening')",
+                    (self.student_id, TUESDAY))
+        evening_id = cur.lastrowid
+        cur.execute("INSERT INTO Checkin (student_id, log_date, kind) VALUES (%s, %s, 'morning')",
+                    (self.student_id, TUESDAY))
+        morning_id = cur.lastrowid
+        with self.assertRaises(mysql.connector.IntegrityError):
+            cur.execute("INSERT INTO Morning_Checkin (checkin_id, bed_time, wake_time, latency_min, awakenings,"
+                        " awake_min, quality, sleepiness) VALUES (%s, '2026-10-20 00:00', '2026-10-20 07:00',"
+                        " 0, 0, 0, 3, 3)", (evening_id,))
+        with self.assertRaises(mysql.connector.IntegrityError):
+            cur.execute("INSERT INTO Evening_Checkin (checkin_id, stress, mood, exam_worry) VALUES (%s, 3, 3, 3)",
+                        (morning_id,))
+        self.conn.rollback()
+
     def test_evening_rolls_back_when_study_row_fails(self):
         db.insert_evening(self.conn, self.student_id, TUESDAY, 4, 3, 5, 30, 0, datetime(2026, 10, 20, 19, 30),
                           study=[(self.section_id, 90)])
