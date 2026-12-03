@@ -160,6 +160,6 @@ with caffeine_tab:
     if drinks:
         st.dataframe([{"Time": ui.fmt_time(d["consumed_at"]), "Beverage": d["name"], "Caffeine (mg)": float(d["mg"])}
                       for d in drinks], hide_index=True)
-        st.caption(f"{ui.fmt_day(demo_date)}: {len(drinks)} drinks, {sum(float(d['mg']) for d in drinks):.0f} mg caffeine.")
+        st.caption(f"{ui.fmt_day(demo_date)}: {len(drinks)} drink{'s' * (len(drinks) != 1)}, {sum(float(d['mg']) for d in drinks):.0f} mg caffeine.")
 
 conn.close()
