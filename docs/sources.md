@@ -1,6 +1,6 @@
 # Sources
 
-Sources were retrieved on **2026-11-28**, and the six studies from Creswell to Wrzus on **2026-11-30**, with the Firecrawl connector (`firecrawl_research_*` for papers, `firecrawl_scrape` for web pages). Quotes are short excerpts. Numbers marked *derived* are our own arithmetic on the source's figures.
+Sources were retrieved on 2026-11-28, and the six studies from Creswell to Wrzus on 2026-11-30. Quotes are short excerpts. Numbers marked *derived* are our own arithmetic on the source's figures.
 
 ## Okano et al. 2019: sleep and grades
 
@@ -10,12 +10,12 @@ URL: https://doi.org/10.1038/s41539-019-0055-z (full text: https://pmc.ncbi.nlm.
 Used for: Q1 and Q5 effect sizes in `scripts/seed_simulated.py`, and the motivation slide.
 
 - Sample: 88 of 100 MIT students in an introductory chemistry class completed the study (mean age 18.19). Sleep was measured with Fitbit Charge HR, and overall score was the sum of 8 quizzes and 3 midterms.
-- Mean sleep over the semester was **7 h 8 min**. The SD of all sleep samples was 1 h 48 min; the SD of per-student means was **41 min**.
-- Mean sleep duration vs overall score: **r = 0.38**. Sleep quality: **r = 0.44**. Sleep inconsistency (SD of daily duration): **r = −0.36**.
-- Night before a test: "no significant correlations" for midterms (**all rs < 0.20**). For quizzes, rs ran from 0.01 to 0.26, none significant.
-- Week before a quiz: significant on 3 of 8 quizzes (**rs 0.3–0.4**). Month before a midterm: **rs 0.25–0.34**.
-- Duration, quality and inconsistency together explain **24.44%** of variance in overall score.
-- Inconsistency vs quality: **r = −0.51** in males; not significant in females (r = 0.29).
+- Mean sleep over the semester was 7 h 8 min. The SD of all sleep samples was 1 h 48 min; the SD of per-student means was 41 min.
+- Mean sleep duration vs overall score: r = 0.38. Sleep quality: r = 0.44. Sleep inconsistency (SD of daily duration): r = −0.36.
+- Night before a test: "no significant correlations" for midterms (all rs < 0.20). For quizzes, rs ran from 0.01 to 0.26, none significant.
+- Week before a quiz: significant on 3 of 8 quizzes (rs 0.3–0.4). Month before a midterm: rs 0.25–0.34.
+- Duration, quality and inconsistency together explain 24.44% of variance in overall score.
+- Inconsistency vs quality: r = −0.51 in males; not significant in females (r = 0.29).
 - Students who went to bed before the median bedtime averaged 77.25% (SD 13.71); those after averaged 70.68% (SD 11.01). *Derived:* the overall score SD is about 13 points.
 - The authors note the findings come from one MIT course and that Fitbit's quality score is unvalidated.
 
@@ -26,7 +26,7 @@ URL: https://pubmed.ncbi.nlm.nih.gov/29156362/ (abstract only; the full text is 
 
 Used for: the motivation slide, and as directional support for `HEAVY_WEEK_WORRY` (assessment-heavy weeks raise exam worry).
 
-- Meta-analysis of **238 studies** from 1988 onward.
+- Meta-analysis of 238 studies from 1988 onward.
 - Test anxiety was "significantly and negatively related" to standardized tests, university entrance exams and GPA.
 - "Perceived difficulty of the test and the high-stakes nature" of a test were related to higher test anxiety.
 - The magnitude of the relationships was "in the small to moderate range". The abstract gives no pooled effect sizes, so no generator constant is calibrated to this paper.
@@ -54,7 +54,7 @@ URL: https://pmc.ncbi.nlm.nih.gov/articles/PMC4434546/
 Used for: the adult `Sleep_Guideline` row, which matches.
 
 - "Adults should sleep 7 or more hours per night on a regular basis."
-- The recommendation covers ages **18 to 60**.
+- The recommendation covers ages 18 to 60.
 - Sleeping more than 9 hours "may be appropriate for young adults". This is why the adult row has no upper bound (`max_minutes` NULL).
 
 ## AASM pediatric consensus statement (Paruthi et al. 2016)
@@ -71,7 +71,7 @@ Used for: the teen `Sleep_Guideline` row, which matches.
 
 Used for: the `Beverage` rows (caffeine per serving = caffeine per 100 g × portion grams ÷ 100).
 
-The FDC web app (`fdc.nal.usda.gov/fdc-app.html#/food-details/<id>/nutrients`, the link stored in `source_url`) is a single-page app and returned nothing to the scraper. We read the same records from the FDC API instead: `https://api.nal.usda.gov/fdc/v1/food/<fdc_id>`. All six are SR Legacy records published 4/1/2019.
+The FDC web app (`fdc.nal.usda.gov/fdc-app.html#/food-details/<id>/nutrients`, the link stored in `source_url`) is a single-page app, so we read the same records from the FDC API instead: `https://api.nal.usda.gov/fdc/v1/food/<fdc_id>`. All six are SR Legacy records published 4/1/2019.
 
 | Our name | fdc_id | FDC description | Caffeine mg/100 g | Portion used | Per serving | Status |
 |---|---|---|---:|---|---:|---|
@@ -79,7 +79,7 @@ The FDC web app (`fdc.nal.usda.gov/fdc-app.html#/food-details/<id>/nutrients`, t
 | Espresso | 171891 | Beverages, coffee, brewed, espresso, restaurant-prepared | 212 | 1 fl oz = 29.6 g | 62.8 | matches |
 | Black tea | 173227 | Beverages, tea, black, brewed, prepared with tap water | 20 | 1 cup (8 fl oz) = 237 g | 47.4 | matches |
 | Green tea | 171917 | Beverages, tea, green, brewed, regular | 12 | 1 cup = 245 g | 29.4 | number matches. FDC's portion is "cup", not "cup (8 fl oz)", so the label is now "1 cup" |
-| Cola | 174852 | Beverages, carbonated, cola, regular | 9 | can or bottle (12 fl oz) = **370 g** | **33.3** | **corrected**: we had 368 g and 33.1 mg |
+| Cola | 174852 | Beverages, carbonated, cola, regular | 9 | can or bottle (12 fl oz) = 370 g | 33.3 | corrected: we had 368 g and 33.1 mg |
 | Energy drink | 171937 | Beverages, Energy drink, ROCKSTAR | 33 | can = 480 g | 158.4 | matches. Note that this is one brand, and FDC marks its caffeine as "Calculated or imputed" |
 
 ## Northeastern: Find@Northeastern
@@ -89,7 +89,7 @@ URL: https://healthandwellness.northeastern.edu/findnortheastern/ (the old addre
 Used for: the `Campus_Resource` row linked by the alert rule.
 
 - "Free confidential mental health care and resources are available through Find@Northeastern."
-- 24/7 urgent support for full-time students through Uwill: **+1.877.233.9477** (US).
+- 24/7 urgent support for full-time students through Uwill: +1.877.233.9477 (US).
 - Unlimited free virtual counseling (Uwill) and Togetherall, an anonymous peer-support community.
 - Change: the stored URL now points to the post-redirect address. The description already matched.
 
@@ -99,7 +99,7 @@ URLs: https://uhcs.northeastern.edu/ and https://uhcs.northeastern.edu/services/
 
 Used for: two `Campus_Resource` rows. Both match.
 
-- "Medical and mental health care for Northeastern's Boston campus." Phone: **617.373.2772**.
+- "Medical and mental health care for Northeastern's Boston campus." Phone: 617.373.2772.
 - Mental health page: "You can schedule an appointment in advance or visit without an appointment during drop-in hours". Drop-in hours: Mon–Fri 11:00 AM–2:00 PM and Tue/Thu 5:00–7:30 PM.
 
 ## Carney et al. 2012: Consensus Sleep Diary
@@ -107,7 +107,7 @@ Used for: two `Campus_Resource` rows. Both match.
 Carney CE, Buysse DJ, Ancoli-Israel S, et al. *The Consensus Sleep Diary: Standardizing Prospective Sleep Self-Monitoring.* Sleep 35(2):287–302 (2012).
 URL: https://pmc.ncbi.nlm.nih.gov/articles/PMC3250369/
 
-Used for: the morning form (`pages/3_Daily_log.py`) and `Morning_Checkin`.
+Used for: the morning form (`views/sleep_diary.py`) and `Morning_Checkin`.
 
 The core diary (CSD-Core) asks:
 
@@ -133,9 +133,9 @@ URL: https://doi.org/10.1073/pnas.2209123120 (full text: https://pmc.ncbi.nlm.ni
 Used for: the Q1 and Q6 "Published finding" lines, and as a second benchmark for mean sleep.
 
 - First-year students at three universities wore actigraphs for a month early in term (pooled N = 557).
-- Mean nightly sleep **6 h 37 min** (SD 50.9 min). Mean bedtime 2:01 AM.
-- Each extra hour of nightly sleep went with **+0.07** end-of-term GPA, controlling for previous-term GPA.
-- Students averaging under 6 h (n = 107) had GPA change **−0.13**; 6–7 h: +0.02; 7+ h: +0.01.
+- Mean nightly sleep 6 h 37 min (SD 50.9 min). Mean bedtime 2:01 AM.
+- Each extra hour of nightly sleep went with +0.07 end-of-term GPA, controlling for previous-term GPA.
+- Students averaging under 6 h (n = 107) had GPA change −0.13; 6–7 h: +0.02; 7+ h: +0.01.
 
 ## Yeo et al. 2023: early morning classes
 
@@ -144,8 +144,8 @@ URL: https://doi.org/10.1038/s41562-023-01531-x (full text: https://pmc.ncbi.nlm
 
 Used for: the Q2 "Published finding" line. The generator does not take its size from Yeo: night owls move bedtime 30 min earlier before a pre-9 AM class (`OWL_EARLY_CLASS_BED_ADVANCE_MIN`, a planning assumption).
 
-- Actigraphy in **181** students over 6 weeks, sorted by the first class of the day.
-- Before 08:00 classes, relative to days without class: sleep onset **−0.38 h** (23 min earlier), sleep offset **−1.67 h**, nocturnal total sleep **−1.16 h**.
+- Actigraphy in 181 students over 6 weeks, sorted by the first class of the day.
+- Before 08:00 classes, relative to days without class: sleep onset −0.38 h (23 min earlier), sleep offset −1.67 h, nocturnal total sleep −1.16 h.
 - "Students went to bed at around the same time but woke up earlier to attend morning classes."
 - Students slept through nearly one-third of 08:00 classes.
 
@@ -156,7 +156,7 @@ URL: https://doi.org/10.1016/j.smrv.2023.101764
 
 Used for: the Q3 "Published finding" line, and support for the 2 PM cutoff. The generator's latency effect (`LATE_CAFFEINE_LATENCY_MIN_PER_100MG` = 12) is a planning assumption; it plants +10.4 min against Gardiner's +9.1.
 
-- Caffeine reduced total sleep by **45 min** and sleep efficiency by 7%, increased sleep onset latency by **9.1 min** and wake after sleep onset by **11.8 min**.
+- Caffeine reduced total sleep by 45 min and sleep efficiency by 7%, increased sleep onset latency by 9.1 min and wake after sleep onset by 11.8 min.
 - The latency and wake increases were "not moderated by the amount or the timing of the final caffeine dose". Only total sleep time depended on dose and timing.
 - "Coffee (107 mg per 250 mL) should be consumed at least 8.8 h prior to bedtime." *Derived:* 2:12 PM for an 11 PM bedtime.
 
@@ -189,14 +189,14 @@ URL: https://doi.org/10.1093/abm/kaac017 (full text: https://pmc.ncbi.nlm.nih.go
 Used for: the Q6 "Published finding" line. `STRESS_PER_SHORT_HOUR` (0.45) is a planning assumption and plants a much stronger link than Yap's 0.044 per hour, so Q6 finds more matches than a real cohort of this size likely would.
 
 - 98 undergraduates, 15 days, home EEG headband plus stress ratings on a 0–10 scale four times a day.
-- Within-person, each hour of total sleep below the student's own average predicted next-day stress **b = −0.11** (95% CI −0.21 to −0.01). Pre-bedtime stress did not predict that night's sleep.
+- Within-person, each hour of total sleep below the student's own average predicted next-day stress b = −0.11 (95% CI −0.21 to −0.01). Pre-bedtime stress did not predict that night's sleep.
 - Mean self-reported sleep 7.44 h; participants completed 73% of the stress surveys.
 - *Derived:* 0.11 × 4 / 10 = 0.044 per hour on our 1–5 rating.
 
 ## Wrzus & Neubauer 2023: EMA compliance
 
 Wrzus C, Neubauer AB. *Ecological Momentary Assessment: A Meta-Analysis on Designs, Samples, and Compliance Across Research Fields.* Assessment 30(3):825–846 (2023).
-URL: https://doi.org/10.1177/10731911211067538 (abstract; the full-text scrape timed out)
+URL: https://doi.org/10.1177/10731911211067538 (abstract only)
 
 Used for: a benchmark for the missing-data rate. `MISS_BASE` (0.07) is a planning assumption.
 
