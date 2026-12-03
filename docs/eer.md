@@ -1,6 +1,6 @@
 # Rested EER diagram
 
-18 tables in three groups. The diagram is drawn from the live foreign keys in `rested`. `Checkin` is a disjoint, total specialization: every check-in is exactly one of `Morning_Checkin` or `Evening_Checkin`, which share its `checkin_id` as their own PK and FK. `kind` is the discriminator.
+18 tables in three groups. The diagram is drawn from the foreign keys in `db/`. `Checkin` is a disjoint, total specialization: every check-in is exactly one of `Morning_Checkin` or `Evening_Checkin`, which share its `checkin_id` as their own PK. `kind` is the discriminator. Each subtype stores a fixed `kind` and references `Checkin` by `(checkin_id, kind)`, so a morning row can only attach to a morning check-in. MySQL can't force every check-in to have its subtype row, so `db.insert_morning` and `db.insert_evening` write both in one transaction.
 
 ```mermaid
 erDiagram
@@ -33,7 +33,7 @@ erDiagram
         string pseudonym UK
         date dob
         enum chronotype
-        int target_min
+        int target_min "current target"
         enum data_source "pilot | simulated"
     }
     Checkin {
@@ -44,14 +44,17 @@ erDiagram
     }
     Morning_Checkin {
         int checkin_id PK, FK
+        enum kind FK "always morning"
         datetime bed_time
         datetime wake_time
         int latency_min
         int awake_min
         int quality "1-5"
+        int target_min "target when logged"
     }
     Evening_Checkin {
         int checkin_id PK, FK
+        enum kind FK "always evening"
         int stress "1-5"
         int exam_worry "1-5"
     }
@@ -66,6 +69,6 @@ erDiagram
 
 `Sleep_Guideline` stands alone. The app looks a row up by the student's age on the demo date, and nothing references it by key.
 
-Derived values live in views, not columns: `v_nightly_sleep` (sleep minutes, shortfall, age) and `v_commitment` (dated class meetings unioned with assessments).
+Derived values live in views, not columns: `v_nightly_sleep` (sleep minutes, shortfall against the target stored with each diary, age) and `v_commitment` (dated class meetings unioned with assessments).
 
-Rendered from this diagram: [eer.png](eer.png) (slides) and [eer.svg](eer.svg). All 18 foreign keys in `rested` match the 18 relationships above.
+All 18 foreign keys in the schema match the 18 relationships above.
